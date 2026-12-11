@@ -70,9 +70,9 @@ Bench press 5x5 at 100kg, then 3 sets of 10-12 dumbbell rows at RPE 8
 }
 ```
 
-## Online Converter
+## Convert with Diby
 
-An online version of the OpenSet converter is available at [getdiby.com/openset](https://getdiby.com/openset). Paste any unstructured workout description and get valid OpenSet JSON back — no setup required.
+[Diby](https://diby.io/openset) imports the material coaches already have (PDFs, spreadsheets, photos, Word documents and pasted text) and turns the workouts and programs in it into OpenSet documents in the coach's library.
 
 ## Customization
 
