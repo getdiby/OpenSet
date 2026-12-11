@@ -1,4 +1,4 @@
-# OpenSet Specification v1.2
+# OpenSet Specification v1.3
 
 This document provides a narrative overview of the OpenSet v1.0 specification.
 
@@ -183,9 +183,212 @@ of its muscles does.
 
 `openset-default` keeps the words it already ships; the table says what each one maps to.
 
+## Nutrition module
+
+OpenSet is one shared core with two modules. The core is the envelope (`openset_version`, `type`, `x_`
+extensions), the value objects and units in `value-types.json`, localized text, and the validator.
+The training module is everything above. The nutrition module (1.3) adds three document types,
+built the same way:
+
+| Type | Schema | Like | Holds |
+| --- | --- | --- | --- |
+| `food_library` | `food-library.schema.json` | `exercise_library` | Foods: nutrients per 100 g or 100 ml, portions, allergens |
+| `recipe` | `recipe.schema.json` | `workout` | Ingredients (a `food_id` and an amount), steps, and the rules that resize it |
+| `nutrition_plan` | `nutrition-plan.schema.json` | `program` | Targets, and optionally day types, meals and a weekly schedule |
+
+`spec/v1/schema/nutrition.json` holds the vocabulary: nutrient names, allergen ids, food states.
+An `id` is snake_case and unique inside its pack: a food in its library, a recipe or a plan in the
+collection an app keeps it in.
+
+### Nutrient names
+
+One list names the keys of a food's `nutrients`, the `id` of a built-in target, and `scales_with`.
+These are the seven values of an EU nutrition label, plus fibre and water.
+
+| Name | Unit | Meaning |
+| --- | --- | --- |
+| `calories` | kcal | Energy. Stored once, in kcal: kJ = kcal × 4.184 |
+| `protein` | g | Protein |
+| `carbs` | g | Available carbohydrate: sugars, starch and polyols. Fibre is not part of it |
+| `fat` | g | Total fat |
+| `saturated_fat` | g | Saturated fatty acids. Part of `fat` |
+| `sugars` | g | All mono- and disaccharides, without polyols. Part of `carbs` |
+| `salt` | g | Salt equivalent: salt = sodium × 2.5. There is no sodium field |
+| `fiber` | g | Dietary fibre. Not part of `carbs` |
+| `water` | ml | Water |
+
+Data that counts carbohydrate with fibre in it (common on US labels) must subtract the fibre first.
+
+### Foods
+
+```json
+{
+  "id": "rice_white_cooked",
+  "name": { "en": "White rice, cooked" },
+  "state": "cooked",
+  "per": { "type": "fixed", "value": 100, "unit": "g" },
+  "nutrients": { "calories": 130, "carbs": 28.2, "protein": 2.7, "fat": 0.3, "salt": 0 },
+  "portions": [{ "name": "1 cup", "grams": 158 }],
+  "allergens": []
+}
+```
+
+- **`per`** is always 100 g or 100 ml. Nutrients are never stored per portion or per pack.
+- **`nutrients`**: a missing key means unknown. `0` means zero.
+- **`state`** is `raw`, `cooked`, `dry` (before water is added: oats, pasta, powder) or `prepared`
+  (made up as the pack says, or ready to eat). It is optional, so an app can show it next to the
+  grams. The same food raw and cooked is two foods, because the nutrients per 100 g differ.
+- **`portions`** name a weight in grams, for example 1 egg = 50 g. `grams` is always a weight:
+  1.3 stores no density, so a food per 100 ml cannot turn a portion into ml.
+- **`allergens`** use the 14 groups of EU Regulation 1169/2011, Annex II: `gluten`, `crustaceans`,
+  `eggs`, `fish`, `peanuts`, `soybeans`, `milk`, `tree_nuts`, `celery`, `mustard`, `sesame`,
+  `sulphites`, `lupin`, `molluscs`. Each entry has a `level`: `contains` or `may_contain`. No
+  `allergens` key means not checked. An empty list means checked, none. A recipe stores no
+  allergens: they are those of its foods.
+- **A branded food** has a `brand`. It can add `general_food_id`, the general food in the same
+  library it is a kind of, and one `gtin`: the barcode number, 8, 12, 13 or 14 digits with a valid
+  GS1 check digit. A 12-, 13- or 14-digit number whose GTIN-13 form starts with an in-store
+  prefix (02, 20–29) is valid but draws a warning, because it is not unique outside the store
+  that printed it. An 8-digit number is not checked for this. Looking up a store or a price by
+  barcode is outside OpenSet.
+
+### Recipes
+
+```json
+{
+  "openset_version": "1.3",
+  "type": "recipe",
+  "id": "chicken_rice_bowl",
+  "name": "Chicken rice bowl",
+  "library": { "id": "example-foods", "version": "1.0.0" },
+  "servings": 1,
+  "ingredients": [
+    { "food_id": "rice_white_cooked", "scales_with": "carbs",
+      "amount": { "type": "fixed", "value": 250, "unit": "g" },
+      "limits": { "type": "range", "min": 100, "max": 600, "unit": "g" }, "step": 10 },
+    { "food_id": "chicken_breast_raw", "amount": { "type": "fixed", "value": 150, "unit": "g" } }
+  ]
+}
+```
+
+- A recipe points to its food library with `library`, and to a food with `food_id`, the same way
+  a workout points to an exercise library and an exercise.
+- **`amount`** is a `fixed` value in the unit of the food's `per`. It is the edible weight in the
+  state of the food: 250 g of `rice_white_cooked` is cooked rice. The amounts make `servings`
+  servings.
+- **`scales_with`** marks an ingredient that changes size to meet the meal target of one nutrient.
+  The food must have a known value above 0 for that nutrient. **`limits`** (a `range`) and
+  **`step`** (default 10) apply to the resized amount of one serving, in the unit of `amount`.
+  They have no effect on an ingredient that is not marked.
+- `name` and each entry of `steps` are localized text.
+
+### Nutrition plans
+
+A plan with `targets` only is a complete plan: the athlete eats freely and logs against the
+targets. Day types, meals and recipes are optional depth on the same document type.
+
+```json
+{
+  "openset_version": "1.3",
+  "type": "nutrition_plan",
+  "id": "endurance_base",
+  "name": "Endurance base",
+  "targets": [
+    { "id": "protein", "per": "body_weight", "goal": { "type": "fixed", "value": 1.8, "unit": "g/kg" } },
+    { "id": "carbs", "per": "body_weight", "goal": { "type": "fixed", "value": 5, "unit": "g/kg" } },
+    { "id": "sugars", "goal": { "type": "range", "min": 0, "max": 60, "unit": "g" } },
+    { "id": "water", "enabled": false, "goal": { "type": "min", "value": 2500, "unit": "ml" } }
+  ],
+  "day_types": [
+    { "id": "rest", "name": "Rest day",
+      "targets": [
+        { "id": "carbs", "per": "body_weight", "goal": { "type": "fixed", "value": 4, "unit": "g/kg" } }
+      ],
+      "meals": [
+        { "name": "Breakfast", "share": 0.26 },
+        { "name": "Lunch", "share": 0.47, "options": [{ "recipe_id": "chicken_rice_bowl" }] },
+        { "name": "Dinner", "share": 0.27 }
+      ] }
+  ],
+  "schedule": { "mon": "rest" }
+}
+```
+
+**Targets.** A target has an `id` and a `goal`.
+
+- A built-in target has a nutrient name as its `id`, and its goal is in the unit of that nutrient.
+  Any other `id` is a custom target: it needs a `name`, and its unit is free.
+- `goal` is a `fixed`, `range` or `min` value object. "At most" is a `range` with `min` 0. `max` is
+  not used: in OpenSet it means maximum effort. There are no targets in percent of energy.
+- A nutrient in g can have its goal in `g/kg`. Such a target names its base with `per`. Version
+  1.3 has one base, `body_weight`: grams per kg of body weight. How an app stores body weights by
+  date is outside the spec.
+- `enabled: false` switches a target off and keeps it. The default is `true`.
+
+**Calories.** A food keeps its own `calories` value. In a plan, a `calories` target is optional.
+When it is not set and `protein`, `carbs` and `fat` all have targets, calories are computed from
+them with 4, 4 and 9 kcal per g. When it is set, and all four goals are `fixed` values in kcal and
+g, it should agree with the computed value: a difference of more than 5% of the calories target is
+a warning. A goal in g/kg skips the check.
+
+**Day types.** A day-type target replaces the top-level target with the same `id`. Every other
+top-level target stays. `schedule` maps a weekday (`mon` … `sun`) to a day type the plan defines.
+A day that is not in the schedule uses the top-level targets. The schedule is the default: an app
+can choose a day's day type another way, for example from the training planned for that day.
+
+**Meals.** A meal has one `share`, above 0 and at most 1. It is the meal's part of every target
+of the day. The shares of a day type should add up to 1, to two decimal places; if not, a warning.
+`options` lists the recipes the meal can be made of, each by `recipe_id`.
+
+### Resizing a recipe
+
+A plan saves the rule, not the grams. This method turns a recipe into the amounts for one athlete
+on one day. It is one pass, so the same input always gives the same amounts. Its input is the
+recipe, its foods, the targets of the day, the share of the meal, and the body weight for the day.
+
+For each nutrient that an ingredient is marked for with `scales_with`, when the day has an enabled
+target for it:
+
+1. **Day target.** A goal in g/kg × the body weight for the day. A goal in g stays as it is. A
+   `range` goal uses its middle, a `min` goal its value.
+2. **Meal target.** The day target × the meal's `share`.
+3. **Fixed part.** The nutrient in all ingredients not marked for it, at their recipe amounts for
+   one serving: `amount` ÷ `servings`. An unknown nutrient value counts as 0.
+4. **Factor.** (meal target − fixed part) ÷ the nutrient in the marked ingredients, at their
+   recipe amounts for one serving. Each marked ingredient = its amount for one serving × the
+   factor, so marked ingredients keep their ratio.
+5. **Limit and round.** For each marked ingredient: keep the amount inside its `limits` (the lower
+   limit is 0 when it has none), round half up to a multiple of its `step`, then limit again if
+   rounding left the range. An amount less than 10⁻⁹ of a step below a halfway point counts as
+   halfway, so floating-point error cannot change the result. When the amount from step 4 was
+   outside the limits, report the gap: the meal target minus the nutrient in the final amounts.
+   Rounding alone reports no gap. If the fixed part is already above the meal target, the factor
+   is negative, so the marked ingredients go to their lower limit, and the gap is reported. No
+   other ingredient moves.
+6. **Other nutrients.** They come from the final amounts. With two marked nutrients, each one is
+   computed on its own from the recipe amounts, not from the result of the other.
+
+A marked ingredient keeps its amount for one serving when its nutrient has no enabled target
+written in the plan, or when the goal is in g/kg and there is no body weight for the day.
+Computed calories are not a written target: they resize nothing.
+
+Example: a rest day sets carbs to 4 g/kg, and the athlete weighs 60 kg, so the day target is
+240 g. Lunch has a share of 0.47: 112.8 g. The recipe above has 250 g of cooked rice marked for
+carbs (70.5 g of carbs) and no carbs in the chicken. The factor is 112.8 ÷ 70.5 = 1.6, and the
+rice is 400 g. At 80 kg the same rule gives 533.3 g, rounded to 530 g.
+
+`spec/v1/test-vectors/recipe-resize.json` holds inputs and expected amounts for these and the
+edge cases. `@diby/openset-validator` exports `resizeRecipe`, the reference implementation that
+the vectors run against.
+
+### Not in 1.3
+
+What an athlete ate (a nutrition execution document), body weights by date, sodium, kJ as a stored
+field, nutrients per portion, and targets in percent of energy.
+
 ## Validation
 
-The `@diby/openset-validator` package enforces 16 error rules and 11 warning rules. Errors make a document invalid. Warnings are informational.
+The `@diby/openset-validator` package enforces 26 error rules and 16 warning rules. Errors make a document invalid. Warnings are informational.
 
 See the [validator README](../../packages/validator/README.md) for the full rule reference.
 
@@ -213,6 +416,7 @@ OpenSet can represent the same prescription intent as other workout and prescrip
 | 1.0 | The specification |
 | 1.1 | `media` on prescription documents |
 | 1.2 | `media.animations[]`; `name` / `description` / `aliases` accept a locale map; recommended muscle vocabulary |
+| 1.3 | The nutrition module: `food_library`, `recipe` and `nutrition_plan` documents; units `g`, `ml`, `g/kg`; the recipe resize method |
 
 A validator accepts any minor version it knows and warns on one newer than itself, so a 1.0 document
-keeps validating under a 1.2 validator, unchanged.
+keeps validating under a 1.3 validator, unchanged.

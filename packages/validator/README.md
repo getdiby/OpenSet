@@ -41,6 +41,22 @@ const result = validate(document, {
 });
 ```
 
+To check a recipe against its foods (every `food_id` exists, units match, a marked ingredient has a value to scale with), pass the food library:
+
+```typescript
+const result = validate(recipe, {
+  foodLibrary: myFoodLibrary,
+});
+```
+
+`resizeRecipe` is the reference implementation of the recipe resize method in the spec. It takes a recipe, its foods, the targets of the day, the meal's share and the body weight for the day, and returns the amounts for one serving. Pass documents that are valid: it does not check them.
+
+```typescript
+import { resizeRecipe } from '@diby/openset-validator';
+
+const { amounts, gaps } = resizeRecipe({ recipe, foods, targets, share: 0.47, body_weight: 60 });
+```
+
 ## CLI
 
 ```bash
@@ -76,6 +92,16 @@ npx openset validate ./my-workout.json --json
 | E013 | Unknown dimension without valid namespace prefix |
 | E014 | Unsupported major `openset_version` |
 | E015 | Extension field has invalid value shape (must be a valid ValueObject) |
+| E019 | Nutrient keys of a food and `scales_with` must be nutrient names |
+| E020 | `schedule` must use day types the plan defines |
+| E021 | A custom target (its `id` is not a nutrient name) must have a `name` |
+| E022 | A g/kg goal and `per: "body_weight"` go together |
+| E023 | A built-in target must have its goal in the unit of its nutrient |
+| E024 | Allergen `id` must be one of the 14 groups, `level` must be `contains` or `may_contain` |
+| E025 | `gtin` must be 8, 12, 13 or 14 digits with a valid GS1 check digit |
+| E026 | Ingredient `amount` must be in the unit of the food's `per`, and `limits` in the unit of `amount` |
+| E027 | `food_id` not in the provided food library |
+| E028 | A marked ingredient's food has no known value above 0 for its nutrient (needs a food library) |
 
 ### Warnings (valid but suspicious)
 
@@ -91,6 +117,10 @@ npx openset validate ./my-workout.json --json
 | W008 | Uneven set counts in non-SEQUENTIAL series |
 | W009 | Unknown namespaced extension field |
 | W010 | Document minor version newer than validator minor version |
+| W013 | `gtin` starts with an in-store prefix (02, 20–29) |
+| W014 | `calories` target more than 5% away from what its protein, carbs and fat targets add up to |
+| W015 | Meal shares of a day type do not add up to 1 |
+| W016 | `general_food_id` is not a food in the library |
 
 ## License
 

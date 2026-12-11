@@ -1,0 +1,62 @@
+{
+  "$comment": "OpenSet v1.3 — Canonical nutrition vocabulary",
+  "nutrients": {
+    "calories": {
+      "unit": "kcal",
+      "description": "Energy. Stored once, in kcal: kJ = kcal × 4.184"
+    },
+    "protein": {
+      "unit": "g",
+      "description": "Protein"
+    },
+    "carbs": {
+      "unit": "g",
+      "description": "Available carbohydrate: sugars, starch and polyols. Fibre is not part of it"
+    },
+    "fat": {
+      "unit": "g",
+      "description": "Total fat"
+    },
+    "saturated_fat": {
+      "unit": "g",
+      "description": "Saturated fatty acids. Part of fat"
+    },
+    "sugars": {
+      "unit": "g",
+      "description": "All mono- and disaccharides, without polyols. Part of carbs"
+    },
+    "salt": {
+      "unit": "g",
+      "description": "Salt equivalent: salt = sodium × 2.5"
+    },
+    "fiber": {
+      "unit": "g",
+      "description": "Dietary fibre. Not part of carbs"
+    },
+    "water": {
+      "unit": "ml",
+      "description": "Water"
+    }
+  },
+  "energy_kcal_per_g": { "protein": 4, "carbs": 4, "fat": 9 },
+  "allergens": {
+    "gluten": { "description": "Cereals containing gluten: wheat, rye, barley, oats and their hybrids" },
+    "crustaceans": { "description": "Crustaceans" },
+    "eggs": { "description": "Eggs" },
+    "fish": { "description": "Fish" },
+    "peanuts": { "description": "Peanuts" },
+    "soybeans": { "description": "Soybeans" },
+    "milk": { "description": "Milk, including lactose" },
+    "tree_nuts": { "description": "Nuts: almonds, hazelnuts, walnuts, cashews, pecans, Brazil nuts, pistachios, macadamia nuts" },
+    "celery": { "description": "Celery" },
+    "mustard": { "description": "Mustard" },
+    "sesame": { "description": "Sesame seeds" },
+    "sulphites": { "description": "Sulphur dioxide and sulphites, above 10 mg/kg or 10 mg/l" },
+    "lupin": { "description": "Lupin" },
+    "molluscs": { "description": "Molluscs" }
+  },
+  "allergen_levels": ["contains", "may_contain"],
+  "food_states": ["raw", "cooked", "dry", "prepared"],
+  "target_bases": ["body_weight"],
+  "weekdays": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+}

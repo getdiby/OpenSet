@@ -1,17 +1,22 @@
-import type { ValidationMessage, ValidationResult, ExerciseLibrary } from '@diby/openset-types';
+import type { ValidationMessage, ValidationResult, ExerciseLibrary, FoodLibrary } from '@diby/openset-types';
 import { setStructureRules } from './rules/set-structure.js';
 import { dimensionRules } from './rules/dimensions.js';
 import { restPrecedenceRules } from './rules/rest-precedence.js';
 import { exerciseLibraryRules } from './rules/exercise-library.js';
 import { workoutLibraryRules } from './rules/workout-library.js';
 import { exerciseLibraryDocumentRules } from './rules/exercise-library-document.js';
+import { foodLibraryRules, nutritionPlanRules, recipeRules } from './rules/nutrition.js';
 import { versionRules } from './rules/version.js';
 
 export type { ValidationMessage, ValidationResult };
+export { resizeRecipe } from './resize.js';
+export type { ResizeInput, ResizeResult } from './resize.js';
 
 export interface ValidateOptions {
   /** Optional exercise library to validate exercise_id membership against. */
   library?: ExerciseLibrary;
+  /** Optional food library to resolve a recipe's food_id values against. */
+  foodLibrary?: FoodLibrary;
 }
 
 function buildExerciseIdSet(library: ExerciseLibrary): Set<string> {
@@ -54,6 +59,14 @@ export function validate(document: unknown, options?: ValidateOptions): Validati
   // Exercise library documents describe exercises, not prescriptions — no blocks, no phases.
   if (doc.type === 'exercise_library') {
     exerciseLibraryDocumentRules(doc, errors, warnings);
+    return { valid: errors.length === 0, errors, warnings };
+  }
+
+  // Nutrition documents (1.3)
+  if (doc.type === 'food_library' || doc.type === 'recipe' || doc.type === 'nutrition_plan') {
+    if (doc.type === 'food_library') foodLibraryRules(doc, errors, warnings);
+    else if (doc.type === 'recipe') recipeRules(doc, errors, warnings, options?.foodLibrary ?? null);
+    else nutritionPlanRules(doc, errors, warnings);
     return { valid: errors.length === 0, errors, warnings };
   }
 

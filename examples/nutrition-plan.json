@@ -1,0 +1,46 @@
+{
+  "openset_version": "1.3",
+  "type": "nutrition_plan",
+  "id": "endurance_base",
+  "name": { "en": "Endurance base", "hr": "Osnova izdržljivosti" },
+  "targets": [
+    { "id": "protein", "per": "body_weight", "goal": { "type": "fixed", "value": 1.8, "unit": "g/kg" } },
+    { "id": "carbs", "per": "body_weight", "goal": { "type": "fixed", "value": 5, "unit": "g/kg" } },
+    { "id": "sugars", "goal": { "type": "range", "min": 0, "max": 60, "unit": "g" } },
+    { "id": "water", "enabled": false, "goal": { "type": "min", "value": 2500, "unit": "ml" } }
+  ],
+  "day_types": [
+    {
+      "id": "rest",
+      "name": { "en": "Rest day", "hr": "Dan odmora" },
+      "targets": [
+        { "id": "carbs", "per": "body_weight", "goal": { "type": "fixed", "value": 4, "unit": "g/kg" } }
+      ],
+      "meals": [
+        { "name": { "en": "Breakfast", "hr": "Doručak" }, "share": 0.26 },
+        {
+          "name": { "en": "Lunch", "hr": "Ručak" },
+          "share": 0.47,
+          "options": [{ "recipe_id": "chicken_rice_bowl" }]
+        },
+        { "name": { "en": "Dinner", "hr": "Večera" }, "share": 0.27 }
+      ]
+    },
+    {
+      "id": "hard",
+      "name": { "en": "Hard day", "hr": "Težak dan" },
+      "targets": [
+        { "id": "carbs", "per": "body_weight", "goal": { "type": "fixed", "value": 7, "unit": "g/kg" } }
+      ]
+    },
+    {
+      "id": "long_run",
+      "name": { "en": "Long run", "hr": "Dugo trčanje" },
+      "targets": [
+        { "id": "carbs", "per": "body_weight", "goal": { "type": "fixed", "value": 8, "unit": "g/kg" } }
+      ]
+    }
+  ],
+  "schedule": { "mon": "rest", "tue": "hard", "sat": "long_run" },
+  "notes": "Guidance, not a strict regime."
+}

@@ -1,0 +1,71 @@
+{
+  "openset_version": "1.3",
+  "type": "food_library",
+  "id": "example-foods",
+  "name": "Example Foods",
+  "version": "1.0.0",
+  "provider": "example",
+  "license": "CC0-1.0",
+  "foods": [
+    {
+      "id": "rice_white_cooked",
+      "name": { "en": "White rice, cooked", "hr": "Bijela riža, kuhana" },
+      "state": "cooked",
+      "per": { "type": "fixed", "value": 100, "unit": "g" },
+      "nutrients": {
+        "calories": 130, "fat": 0.3, "saturated_fat": 0.1, "carbs": 28.2,
+        "sugars": 0.1, "protein": 2.7, "salt": 0, "fiber": 0.4
+      },
+      "portions": [{ "name": { "en": "1 cup", "hr": "1 šalica" }, "grams": 158 }],
+      "allergens": [],
+      "tags": ["carb_source", "grain"]
+    },
+    {
+      "id": "chicken_breast_raw",
+      "name": "Chicken breast, raw",
+      "state": "raw",
+      "per": { "type": "fixed", "value": 100, "unit": "g" },
+      "nutrients": {
+        "calories": 120, "fat": 2.6, "saturated_fat": 0.6, "carbs": 0,
+        "sugars": 0, "protein": 22.5, "salt": 0.1, "fiber": 0
+      },
+      "allergens": [],
+      "tags": ["protein_source"]
+    },
+    {
+      "id": "olive_oil",
+      "name": "Olive oil",
+      "per": { "type": "fixed", "value": 100, "unit": "g" },
+      "nutrients": {
+        "calories": 884, "fat": 100, "saturated_fat": 13.8, "carbs": 0,
+        "sugars": 0, "protein": 0, "salt": 0, "fiber": 0
+      },
+      "portions": [{ "name": "1 tablespoon", "grams": 14 }],
+      "allergens": [],
+      "tags": ["fat_source"]
+    },
+    {
+      "id": "milk_whole",
+      "name": "Whole milk",
+      "per": { "type": "fixed", "value": 100, "unit": "ml" },
+      "nutrients": {
+        "calories": 64, "fat": 3.6, "saturated_fat": 2.3, "carbs": 4.7,
+        "sugars": 4.7, "protein": 3.3, "salt": 0.1
+      },
+      "allergens": [{ "id": "milk", "level": "contains" }]
+    },
+    {
+      "id": "example_brand_rice_pouch",
+      "name": "Example Brand cooked rice, 250 g pouch",
+      "brand": "Example Brand",
+      "general_food_id": "rice_white_cooked",
+      "gtin": "1234567890128",
+      "state": "cooked",
+      "per": { "type": "fixed", "value": 100, "unit": "g" },
+      "nutrients": {
+        "calories": 140, "fat": 0.9, "saturated_fat": 0.2, "carbs": 30,
+        "sugars": 0.1, "protein": 3, "salt": 0.02
+      }
+    }
+  ]
+}

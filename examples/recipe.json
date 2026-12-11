@@ -1,0 +1,31 @@
+{
+  "openset_version": "1.3",
+  "type": "recipe",
+  "id": "chicken_rice_bowl",
+  "name": { "en": "Chicken rice bowl", "hr": "Zdjela s piletinom i rižom" },
+  "library": { "id": "example-foods", "version": "1.0.0" },
+  "servings": 1,
+  "ingredients": [
+    {
+      "food_id": "rice_white_cooked",
+      "amount": { "type": "fixed", "value": 250, "unit": "g" },
+      "scales_with": "carbs",
+      "limits": { "type": "range", "min": 100, "max": 600, "unit": "g" },
+      "step": 10
+    },
+    {
+      "food_id": "chicken_breast_raw",
+      "amount": { "type": "fixed", "value": 150, "unit": "g" }
+    },
+    {
+      "food_id": "olive_oil",
+      "amount": { "type": "fixed", "value": 10, "unit": "g" }
+    }
+  ],
+  "steps": [
+    { "en": "Warm the rice.", "hr": "Zagrij rižu." },
+    { "en": "Grill the chicken and slice it.", "hr": "Ispeci piletinu i nareži je." },
+    { "en": "Put both in a bowl and add the oil.", "hr": "Stavi oboje u zdjelu i dodaj ulje." }
+  ],
+  "tags": ["lunch"]
+}
