@@ -72,13 +72,16 @@
         "nutrients": { "$ref": "#/$defs/Nutrients" },
         "portions": {
           "type": "array",
+          "description": "Named amounts of the food. Each has exactly one of `grams` or `ml`: the unit of `per`.",
           "items": {
             "type": "object",
-            "required": ["name", "grams"],
+            "required": ["name"],
             "properties": {
               "name": { "$ref": "#/$defs/LocalizedText" },
-              "grams": { "type": "number", "exclusiveMinimum": 0 }
+              "grams": { "type": "number", "exclusiveMinimum": 0 },
+              "ml": { "type": "number", "exclusiveMinimum": 0 }
             },
+            "oneOf": [{ "required": ["grams"] }, { "required": ["ml"] }],
             "additionalProperties": false
           }
         },
@@ -110,6 +113,12 @@
         "general_food_id": ["brand"],
         "gtin": ["brand"]
       },
+      "if": {
+        "required": ["per"],
+        "properties": { "per": { "type": "object", "required": ["unit"], "properties": { "unit": { "const": "ml" } } } }
+      },
+      "then": { "properties": { "portions": { "type": "array", "items": { "type": "object", "required": ["ml"] } } } },
+      "else": { "properties": { "portions": { "type": "array", "items": { "type": "object", "required": ["grams"] } } } },
       "additionalProperties": false
     },
     "Nutrients": {

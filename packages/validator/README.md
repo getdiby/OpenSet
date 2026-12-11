@@ -102,6 +102,7 @@ npx openset validate ./my-workout.json --json
 | E026 | Ingredient `amount` must be in the unit of the food's `per`, and `limits` in the unit of `amount` |
 | E027 | `food_id` not in the provided food library |
 | E028 | A marked ingredient's food has no known value above 0 for its nutrient (needs a food library) |
+| E029 | A portion must be in the unit of its food: `grams` for a food per 100 g, `ml` for a food per 100 ml |
 
 ### Warnings (valid but suspicious)
 

@@ -33,7 +33,7 @@
       },
       "additionalProperties": false
     },
-    "notes": { "type": "string" },
+    "note": { "type": "string" },
     "x_extensions": {
       "type": "array",
       "items": { "type": "string" },

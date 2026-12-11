@@ -172,6 +172,27 @@ describe('E024 — allergens', () => {
   });
 });
 
+describe('E029 — a portion is in the unit of its food', () => {
+  const perGram = (portion: any) => validate(foodLibrary([food({ portions: [portion] })]));
+  const perMl = (portion: any) => validate(foodLibrary([food({ per: { type: 'fixed', value: 100, unit: 'ml' }, portions: [portion] })]));
+
+  it('accepts grams for a food per 100 g and ml for a food per 100 ml', () => {
+    expect(perGram({ name: '1 cup', grams: 158 }).errors).toEqual([]);
+    expect(perMl({ name: '1 glass', ml: 250 }).errors).toEqual([]);
+  });
+
+  it('E029: errors on the other unit', () => {
+    expect(codes(perGram({ name: '1 cup', ml: 240 }).errors)).toEqual(['E029']);
+    expect(codes(perMl({ name: '1 glass', grams: 258 }).errors)).toEqual(['E029']);
+  });
+
+  it('errors on both, on neither, and on 0', () => {
+    expect(perGram({ name: '1 cup', grams: 158, ml: 240 }).valid).toBe(false);
+    expect(perGram({ name: '1 cup' }).valid).toBe(false);
+    expect(perMl({ name: '1 glass', ml: 0 }).valid).toBe(false);
+  });
+});
+
 describe('E025, W013 — gtin', () => {
   const branded = (gtin: string) => validate(foodLibrary([food({ brand: 'Example Brand', gtin })]));
 
@@ -351,5 +372,19 @@ describe('examples — the three nutrition documents work together', () => {
     expect(withTarget({ id: 'caffeine', goal: { type: 'range', min: 0, max: 400, unit: 'mg' } })).toBe(false);
     expect(withTarget({ id: 'protein', goal: { type: 'fixed', value: 130, unit: 'kcal' } })).toBe(false);
     expect(withTarget({ id: 'carbs', per: 'body_weight', goal: { type: 'fixed', value: 4, unit: 'g/kg' } })).toBe(true);
+    expect(check(plan({ note: 'Guidance.' }))).toBe(true);
+    expect(check(plan({ notes: 'Guidance.' }))).toBe(false);
+  });
+
+  it('the food schema takes exactly one of grams or ml, in the unit of per', () => {
+    const check = new Ajv2020().compile(read('spec/v1/schema/food-library.schema.json'));
+    const ml = { per: { type: 'fixed', value: 100, unit: 'ml' } };
+    const withPortion = (portion: any, extra: any = {}) => check(foodLibrary([food({ ...extra, portions: [portion] })]));
+    expect(withPortion({ name: '1 cup', grams: 158 })).toBe(true);
+    expect(withPortion({ name: '1 glass', ml: 250 }, ml)).toBe(true);
+    expect(withPortion({ name: '1 cup', ml: 240 })).toBe(false);
+    expect(withPortion({ name: '1 glass', grams: 258 }, ml)).toBe(false);
+    expect(withPortion({ name: '1 cup', grams: 158, ml: 240 })).toBe(false);
+    expect(withPortion({ name: '1 cup' })).toBe(false);
   });
 });

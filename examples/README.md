@@ -36,7 +36,7 @@ The three documents work together: the recipe uses foods from the library, and t
 
 | File | Description | Key Features |
 |------|-------------|--------------|
-| `food-library.json` | Five foods, one branded | food_library type, nutrients per 100 g and per 100 ml, `state`, portions, allergens, `gtin` (1.3) |
+| `food-library.json` | Five foods, one branded | food_library type, nutrients per 100 g and per 100 ml, `state`, portions in grams and in ml, allergens, `gtin` (1.3) |
 | `recipe.json` | Chicken rice bowl | recipe type, `library` reference, `scales_with`, `limits`, `step`, localized steps (1.3) |
 | `nutrition-plan.json` | Endurance plan with three day types | nutrition_plan type, g/kg targets, a switched-off target, meals with shares, weekly schedule (1.3) |
 

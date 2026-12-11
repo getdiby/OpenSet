@@ -5,6 +5,7 @@ import type {
   LocalizedTextList,
   MediaAnimation,
   FoodLibrary,
+  FoodPortion,
   Recipe,
   NutritionPlan,
   Workout,
@@ -169,6 +170,9 @@ const plan: NutritionPlan = {
     { id: 'rest', name: 'Rest day', meals: [{ name: 'Lunch', share: 1, options: [{ recipe_id: 'rice_bowl' }] }] },
   ],
   schedule: { mon: 'rest' },
+  note: 'Guidance, not a strict regime.',
 };
 
-export { foods, recipe, plan };
+const portions: FoodPortion[] = [{ name: '1 egg', grams: 50 }, { name: '1 glass', ml: 250 }];
+
+export { foods, recipe, plan, portions };

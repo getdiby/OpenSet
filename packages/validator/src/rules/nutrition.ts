@@ -14,7 +14,7 @@ import { localizedTextRules } from './exercise-library-document.js';
 /**
  * Validates the nutrition documents of 1.3: `food_library`, `recipe` and `nutrition_plan`.
  *
- * Rules: E019–E028, W013–W016. Reused: E006, E016–E018, W011.
+ * Rules: E019–E029, W013–W016. Reused: E006, E016–E018, W011.
  */
 
 const ID_PATTERN = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
@@ -98,9 +98,8 @@ export function foodLibraryRules(doc: any, errors: ValidationMessage[], warnings
     idRules(r, food.id, path, 'Food', ids);
     nameRules(r, food.name, path, 'Food');
 
-    if (!(isObject(food.per) && food.per.type === 'fixed' && food.per.value === 100 && FOOD_UNITS.has(food.per.unit))) {
-      schema(r, `${path}.per`, 'Food "per" must be a fixed value of 100 in g or ml');
-    }
+    const perOk = isObject(food.per) && food.per.type === 'fixed' && food.per.value === 100 && FOOD_UNITS.has(food.per.unit);
+    if (!perOk) schema(r, `${path}.per`, 'Food "per" must be a fixed value of 100 in g or ml');
     if (food.state !== undefined && !FOOD_STATES.has(food.state)) {
       schema(r, `${path}.state`, `Food "state" must be one of: raw, cooked, dry, prepared — got "${food.state}"`);
     }
@@ -117,7 +116,12 @@ export function foodLibraryRules(doc: any, errors: ValidationMessage[], warnings
     for (const [pi, portion] of (Array.isArray(food.portions) ? food.portions : []).entries()) {
       const portionPath = `${path}.portions[${pi}]`;
       nameRules(r, portion?.name, portionPath, 'Portion');
-      if (!isNumber(portion?.grams) || portion.grams <= 0) schema(r, portionPath, 'Portion "grams" must be a number above 0');
+      const units = ['grams', 'ml'].filter(unit => portion?.[unit] !== undefined);
+      if (units.length !== 1 || !isNumber(portion[units[0]]) || portion[units[0]] <= 0) {
+        schema(r, portionPath, 'Portion must have exactly one of "grams" or "ml", a number above 0');
+      } else if (perOk && (units[0] === 'ml') !== (food.per.unit === 'ml')) {
+        rule(r, 'E029', portionPath, units[0], food.per.unit);
+      }
     }
 
     for (const [ai, allergen] of (Array.isArray(food.allergens) ? food.allergens : []).entries()) {

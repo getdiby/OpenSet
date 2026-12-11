@@ -238,8 +238,9 @@ Data that counts carbohydrate with fibre in it (common on US labels) must subtra
 - **`state`** is `raw`, `cooked`, `dry` (before water is added: oats, pasta, powder) or `prepared`
   (made up as the pack says, or ready to eat). It is optional, so an app can show it next to the
   grams. The same food raw and cooked is two foods, because the nutrients per 100 g differ.
-- **`portions`** name a weight in grams, for example 1 egg = 50 g. `grams` is always a weight:
-  1.3 stores no density, so a food per 100 ml cannot turn a portion into ml.
+- **`portions`** name an amount of the food, for example 1 egg = 50 g or 1 glass = 250 ml. A
+  portion has exactly one of `grams` or `ml`, and it is the unit of the food's `per`: `grams` for
+  a food per 100 g, `ml` for a food per 100 ml.
 - **`allergens`** use the 14 groups of EU Regulation 1169/2011, Annex II: `gluten`, `crustaceans`,
   `eggs`, `fish`, `peanuts`, `soybeans`, `milk`, `tree_nuts`, `celery`, `mustard`, `sesame`,
   `sulphites`, `lupin`, `molluscs`. Each entry has a `level`: `contains` or `may_contain`. No
@@ -340,6 +341,8 @@ can choose a day's day type another way, for example from the training planned f
 of the day. The shares of a day type should add up to 1, to two decimal places; if not, a warning.
 `options` lists the recipes the meal can be made of, each by `recipe_id`.
 
+**Note.** `note` is free text, the same field as on a workout.
+
 ### Resizing a recipe
 
 A plan saves the rule, not the grams. This method turns a recipe into the amounts for one athlete
@@ -388,7 +391,7 @@ field, nutrients per portion, and targets in percent of energy.
 
 ## Validation
 
-The `@diby/openset-validator` package enforces 26 error rules and 16 warning rules. Errors make a document invalid. Warnings are informational.
+The `@diby/openset-validator` package enforces 27 error rules and 16 warning rules. Errors make a document invalid. Warnings are informational.
 
 See the [validator README](../../packages/validator/README.md) for the full rule reference.
 

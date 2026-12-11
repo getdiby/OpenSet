@@ -571,10 +571,8 @@ export interface FoodAllergen {
   level: AllergenLevel;
 }
 
-export interface FoodPortion {
-  name: LocalizedText;
-  grams: number;
-}
+/** A named amount of a food: exactly one of `grams` or `ml`, the unit of the food's `per`. */
+export type FoodPortion = { name: LocalizedText } & ({ grams: number; ml?: never } | { ml: number; grams?: never });
 
 export interface Food {
   id: string;
@@ -673,7 +671,7 @@ export interface NutritionPlan {
   day_types?: DayType[];
   /** Weekday to day type id. A day that is not listed uses the top-level targets. */
   schedule?: Partial<Record<Weekday, string>>;
-  notes?: string;
+  note?: string;
   x_extensions?: string[];
 }
 

@@ -31,6 +31,7 @@ export const MESSAGES: Record<string, MessageTemplate> = {
   E026: { level: 'error', template: '{0} is in "{1}" but {2} uses "{3}" — the two units must be the same' },
   E027: { level: 'error', template: 'food_id "{0}" not found in the provided food library' },
   E028: { level: 'error', template: 'Ingredient "{0}" scales with "{1}", but its food has no known value above 0 for that nutrient' },
+  E029: { level: 'error', template: 'Portion is in "{0}" but its food is per 100 {1} — use "grams" for a food per 100 g and "ml" for a food per 100 ml' },
 
   // Warnings
   W010: { level: 'warn', template: 'Document version "{0}" is newer than this validator\'s version "{1}" — some features may not be validated' },

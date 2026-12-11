@@ -42,5 +42,5 @@
     }
   ],
   "schedule": { "mon": "rest", "tue": "hard", "sat": "long_run" },
-  "notes": "Guidance, not a strict regime."
+  "note": "Guidance, not a strict regime."
 }
