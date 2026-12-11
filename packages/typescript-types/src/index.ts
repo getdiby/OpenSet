@@ -532,6 +532,149 @@ export interface WorkoutLibrary {
   workouts: WorkoutDefinition[];
 }
 
+// === Nutrition (1.3) ===
+
+export type NutrientName =
+  | 'calories'
+  | 'protein'
+  | 'carbs'
+  | 'fat'
+  | 'saturated_fat'
+  | 'sugars'
+  | 'salt'
+  | 'fiber'
+  | 'water';
+
+export type AllergenId =
+  | 'gluten'
+  | 'crustaceans'
+  | 'eggs'
+  | 'fish'
+  | 'peanuts'
+  | 'soybeans'
+  | 'milk'
+  | 'tree_nuts'
+  | 'celery'
+  | 'mustard'
+  | 'sesame'
+  | 'sulphites'
+  | 'lupin'
+  | 'molluscs';
+
+export type AllergenLevel = 'contains' | 'may_contain';
+export type FoodUnit = 'g' | 'ml';
+export type FoodState = 'raw' | 'cooked' | 'dry' | 'prepared';
+export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+
+export interface FoodAllergen {
+  id: AllergenId;
+  level: AllergenLevel;
+}
+
+/** A named amount of a food: exactly one of `grams` or `ml`, the unit of the food's `per`. */
+export type FoodPortion = { name: LocalizedText } & ({ grams: number; ml?: never } | { ml: number; grams?: never });
+
+export interface Food {
+  id: string;
+  name: LocalizedText;
+  /** Present on a branded food. */
+  brand?: string;
+  general_food_id?: string;
+  /** Barcode number: 8, 12, 13 or 14 digits with a valid GS1 check digit. */
+  gtin?: string;
+  state?: FoodState;
+  /** Always 100 g or 100 ml. */
+  per: FixedWithUnitValue<FoodUnit>;
+  /** Per 100 g or 100 ml. A missing key means unknown; 0 means zero. */
+  nutrients: Partial<Record<NutrientName, number>>;
+  portions?: FoodPortion[];
+  /** No key means not checked. An empty list means checked, none. */
+  allergens?: FoodAllergen[];
+  tags?: string[];
+}
+
+export interface FoodLibrary {
+  openset_version: string;
+  type: 'food_library';
+  id: string;
+  name: LocalizedText;
+  version: string;
+  provider: string;
+  license: string;
+  foods: Food[];
+}
+
+export interface Ingredient {
+  food_id: string;
+  /** Edible amount in the state of the food, for the whole recipe. */
+  amount: FixedWithUnitValue<FoodUnit>;
+  /** The nutrient whose meal target resizes this ingredient. */
+  scales_with?: NutrientName;
+  /** Bounds of the resized amount of one serving. */
+  limits?: RangeWithUnitValue<FoodUnit>;
+  /** The resized amount is rounded to a multiple of this. Default 10. */
+  step?: number;
+}
+
+export interface Recipe {
+  openset_version: string;
+  type: 'recipe';
+  id: string;
+  name: LocalizedText;
+  /** The food library the `food_id` values resolve in. */
+  library?: LibraryRef;
+  servings: number;
+  ingredients: Ingredient[];
+  steps?: LocalizedText[];
+  tags?: string[];
+  x_extensions?: string[];
+}
+
+export type NutritionGoal = FixedWithUnitValue<string> | RangeWithUnitValue<string> | MinWithUnitValue<string>;
+
+export interface NutritionTarget {
+  /** A nutrient name, or a custom id. A custom target needs `name`. */
+  id: NutrientName | (string & {});
+  name?: LocalizedText;
+  goal: NutritionGoal;
+  /** The base of a g/kg goal. */
+  per?: 'body_weight';
+  /** Default true. */
+  enabled?: boolean;
+}
+
+export interface MealOption {
+  recipe_id: string;
+}
+
+export interface Meal {
+  name: LocalizedText;
+  /** The part of every day target this meal carries, above 0 and at most 1. */
+  share: number;
+  options?: MealOption[];
+}
+
+export interface DayType {
+  id: string;
+  name: LocalizedText;
+  /** Each one replaces the top-level target with the same id. */
+  targets?: NutritionTarget[];
+  meals?: Meal[];
+}
+
+export interface NutritionPlan {
+  openset_version: string;
+  type: 'nutrition_plan';
+  id: string;
+  name: LocalizedText;
+  targets: NutritionTarget[];
+  day_types?: DayType[];
+  /** Weekday to day type id. A day that is not listed uses the top-level targets. */
+  schedule?: Partial<Record<Weekday, string>>;
+  note?: string;
+  x_extensions?: string[];
+}
+
 // === Validation Types ===
 
 export interface ValidationMessage {

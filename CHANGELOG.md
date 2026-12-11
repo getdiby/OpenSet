@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-11
+
+### Added
+
+- **The nutrition module.** OpenSet is now one shared core with a training module and a nutrition module. Three new document types, each with its own schema: `food_library` (`food-library.schema.json`), `recipe` (`recipe.schema.json`) and `nutrition_plan` (`nutrition-plan.schema.json`). A plan with targets only is valid; day types, meals and recipes are optional depth. A food's portion is in `grams` or in `ml`, the unit of the food.
+- **Nutrition vocabulary** in `spec/v1/schema/nutrition.json`: nine nutrient names with a unit and a one-line meaning (`calories`, `protein`, `carbs`, `fat`, `saturated_fat`, `sugars`, `salt`, `fiber`, `water`), the 14 EU allergen groups with the levels `contains` and `may_contain`, and four food states.
+- **Units** `g`, `ml` and `g/kg` in `value-types.json`.
+- **The recipe resize method**, normative text in `spec/v1/README.md`: an ingredient marked with `scales_with` changes size to meet a meal target, inside its `limits`, rounded to its `step`. `spec/v1/test-vectors/recipe-resize.json` holds 16 cases with expected amounts, and `@diby/openset-validator` exports `resizeRecipe`, the reference implementation they run against.
+- **Validation paths for the three types.** `validate(recipe, { foodLibrary })` also checks a recipe against its foods. Error rules `E019`–`E029`: nutrient names, schedule day types, custom target names, g/kg and `per`, target units, allergens, `gtin` check digit, ingredient units, unknown `food_id`, a marked ingredient with nothing to scale, a portion in the wrong unit. Warnings `W013` (in-store `gtin` prefix), `W014` (`calories` target more than 5% from its macros), `W015` (meal shares do not add up to 1), `W016` (`general_food_id` leaves the library).
+- `@diby/openset-types` exports `FoodLibrary`, `Food`, `Recipe`, `Ingredient`, `NutritionPlan`, `NutritionTarget`, `DayType`, `Meal`, `NutrientName`, `AllergenId` and the smaller types they use.
+- `examples/food-library.json`, `examples/recipe.json` and `examples/nutrition-plan.json`, which work together.
+
+### Changed
+
+- The README title is "OpenSet: an open standard for training and nutrition data".
+- The validator knows version 1.3.
+
+### Unchanged
+
+- Every training schema, example and rule. A 1.0, 1.1 or 1.2 document validates as before.
+
+### Published packages
+
+- `@diby/openset-types@1.3.0`
+- `@diby/openset-validator@1.3.0`
+- `@diby/openset-codegen@1.3.0` (version alignment; no codegen change)
+
 ## [1.2.0] - 2026-09-12
 
 ### Added

@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openset.dev/schema/v1/nutrition-plan.schema.json",
+  "title": "OpenSet Nutrition Plan",
+  "description": "Schema for validating OpenSet nutrition plan documents",
+  "type": "object",
+  "required": ["openset_version", "type", "id", "name", "targets"],
+  "properties": {
+    "openset_version": { "type": "string", "pattern": "^1\\.[0-9]+$", "description": "OpenSet spec version" },
+    "type": { "type": "string", "const": "nutrition_plan" },
+    "id": { "$ref": "#/$defs/Id", "description": "Unique snake_case identifier within its pack" },
+    "name": { "$ref": "#/$defs/LocalizedText" },
+    "targets": {
+      "type": "array",
+      "description": "The targets of every day that has no day type, and the base a day type builds on",
+      "items": { "$ref": "#/$defs/Target" }
+    },
+    "day_types": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/DayType" }
+    },
+    "schedule": {
+      "type": "object",
+      "description": "Weekday to day type id. A day that is not listed uses the top-level targets.",
+      "properties": {
+        "mon": { "type": "string" },
+        "tue": { "type": "string" },
+        "wed": { "type": "string" },
+        "thu": { "type": "string" },
+        "fri": { "type": "string" },
+        "sat": { "type": "string" },
+        "sun": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "note": { "type": "string" },
+    "x_extensions": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Declared extension namespaces used in this document"
+    }
+  },
+  "patternProperties": {
+    "^x_": {},
+    "^app_": {},
+    "^[a-z]+_[a-z]+_": {}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "LocalizedText": {
+      "description": "Free text, plain or keyed by BCP 47 locale code. Both forms are valid.",
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$" },
+          "additionalProperties": { "type": "string" }
+        }
+      ]
+    },
+    "Id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$" },
+    "Target": {
+      "type": "object",
+      "required": ["id", "goal"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Id", "description": "A nutrient name, or a custom id. A custom target needs `name`." },
+        "name": { "$ref": "#/$defs/LocalizedText" },
+        "goal": { "$ref": "#/$defs/Goal" },
+        "per": {
+          "type": "string",
+          "enum": ["body_weight"],
+          "description": "The base of a g/kg goal"
+        },
+        "enabled": { "type": "boolean", "default": true }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["id"],
+            "properties": {
+              "id": { "not": { "enum": ["calories", "protein", "carbs", "fat", "saturated_fat", "sugars", "salt", "fiber", "water"] } }
+            }
+          },
+          "then": { "required": ["name"] }
+        },
+        {
+          "if": { "required": ["goal"], "properties": { "goal": { "type": "object", "required": ["unit"], "properties": { "unit": { "const": "g/kg" } } } } },
+          "then": { "required": ["per"] },
+          "else": { "not": { "required": ["per"] } }
+        },
+        {
+          "if": { "required": ["id"], "properties": { "id": { "enum": ["protein", "carbs", "fat", "saturated_fat", "sugars", "salt", "fiber"] } } },
+          "then": { "properties": { "goal": { "type": "object", "properties": { "unit": { "enum": ["g", "g/kg"] } } } } }
+        },
+        {
+          "if": { "required": ["id"], "properties": { "id": { "const": "calories" } } },
+          "then": { "properties": { "goal": { "type": "object", "properties": { "unit": { "const": "kcal" } } } } }
+        },
+        {
+          "if": { "required": ["id"], "properties": { "id": { "const": "water" } } },
+          "then": { "properties": { "goal": { "type": "object", "properties": { "unit": { "const": "ml" } } } } }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "Goal": {
+      "description": "A fixed, range or min value object with a unit. At most = a range with min 0.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["type", "value", "unit"],
+          "properties": {
+            "type": { "type": "string", "enum": ["fixed", "min"] },
+            "value": { "type": "number", "minimum": 0 },
+            "unit": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "min", "max", "unit"],
+          "properties": {
+            "type": { "type": "string", "const": "range" },
+            "min": { "type": "number", "minimum": 0 },
+            "max": { "type": "number", "exclusiveMinimum": 0 },
+            "unit": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "DayType": {
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/Id", "description": "Unique within the plan" },
+        "name": { "$ref": "#/$defs/LocalizedText" },
+        "targets": {
+          "type": "array",
+          "description": "Each one replaces the top-level target with the same id",
+          "items": { "$ref": "#/$defs/Target" }
+        },
+        "meals": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Meal" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Meal": {
+      "type": "object",
+      "required": ["name", "share"],
+      "properties": {
+        "name": { "$ref": "#/$defs/LocalizedText" },
+        "share": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "The part of every day target this meal carries. The shares of a day type add up to 1."
+        },
+        "options": {
+          "type": "array",
+          "description": "The recipes the meal can be made of",
+          "items": {
+            "type": "object",
+            "required": ["recipe_id"],
+            "properties": {
+              "recipe_id": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

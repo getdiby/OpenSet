@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openset.dev/schema/v1/food-library.schema.json",
+  "title": "OpenSet Food Library",
+  "description": "Schema for validating OpenSet food library documents",
+  "type": "object",
+  "required": ["openset_version", "type", "id", "name", "version", "provider", "license", "foods"],
+  "properties": {
+    "openset_version": { "type": "string", "pattern": "^1\\.[0-9]+$", "description": "OpenSet spec version" },
+    "type": { "type": "string", "const": "food_library" },
+    "id": { "type": "string" },
+    "name": { "$ref": "#/$defs/LocalizedText" },
+    "version": { "type": "string" },
+    "provider": { "type": "string" },
+    "license": { "type": "string" },
+    "foods": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Food" },
+      "minItems": 1
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "LocalizedText": {
+      "description": "Free text, plain or keyed by BCP 47 locale code. Both forms are valid.",
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$" },
+          "additionalProperties": { "type": "string" }
+        }
+      ]
+    },
+    "Food": {
+      "type": "object",
+      "required": ["id", "name", "per", "nutrients"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
+          "description": "Unique snake_case identifier within the library"
+        },
+        "name": { "$ref": "#/$defs/LocalizedText" },
+        "brand": { "type": "string", "description": "Brand name. Its presence makes this a branded food" },
+        "general_food_id": {
+          "type": "string",
+          "description": "id of the general food this branded food is a kind of, within the same library"
+        },
+        "gtin": {
+          "type": "string",
+          "pattern": "^([0-9]{8}|[0-9]{12,14})$",
+          "description": "Barcode number: GTIN-8, -12, -13 or -14, with a valid GS1 check digit"
+        },
+        "state": {
+          "type": "string",
+          "enum": ["raw", "cooked", "dry", "prepared"],
+          "description": "The state the nutrients and every amount of this food refer to"
+        },
+        "per": {
+          "type": "object",
+          "description": "The amount the nutrients refer to: 100 g or 100 ml",
+          "required": ["type", "value", "unit"],
+          "properties": {
+            "type": { "type": "string", "const": "fixed" },
+            "value": { "type": "number", "const": 100 },
+            "unit": { "type": "string", "enum": ["g", "ml"] }
+          },
+          "additionalProperties": false
+        },
+        "nutrients": { "$ref": "#/$defs/Nutrients" },
+        "portions": {
+          "type": "array",
+          "description": "Named amounts of the food. Each has exactly one of `grams` or `ml`: the unit of `per`.",
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+              "name": { "$ref": "#/$defs/LocalizedText" },
+              "grams": { "type": "number", "exclusiveMinimum": 0 },
+              "ml": { "type": "number", "exclusiveMinimum": 0 }
+            },
+            "oneOf": [{ "required": ["grams"] }, { "required": ["ml"] }],
+            "additionalProperties": false
+          }
+        },
+        "allergens": {
+          "type": "array",
+          "description": "No key means not checked. An empty list means checked, none.",
+          "items": {
+            "type": "object",
+            "required": ["id", "level"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "enum": [
+                  "gluten", "crustaceans", "eggs", "fish", "peanuts", "soybeans", "milk",
+                  "tree_nuts", "celery", "mustard", "sesame", "sulphites", "lupin", "molluscs"
+                ]
+              },
+              "level": { "type": "string", "enum": ["contains", "may_contain"] }
+            },
+            "additionalProperties": false
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "dependentRequired": {
+        "general_food_id": ["brand"],
+        "gtin": ["brand"]
+      },
+      "if": {
+        "required": ["per"],
+        "properties": { "per": { "type": "object", "required": ["unit"], "properties": { "unit": { "const": "ml" } } } }
+      },
+      "then": { "properties": { "portions": { "type": "array", "items": { "type": "object", "required": ["ml"] } } } },
+      "else": { "properties": { "portions": { "type": "array", "items": { "type": "object", "required": ["grams"] } } } },
+      "additionalProperties": false
+    },
+    "Nutrients": {
+      "type": "object",
+      "description": "Amount per 100 g or 100 ml of the food. A missing key means unknown; 0 means zero.",
+      "properties": {
+        "calories": { "type": "number", "minimum": 0, "description": "kcal" },
+        "protein": { "type": "number", "minimum": 0, "description": "g" },
+        "carbs": { "type": "number", "minimum": 0, "description": "g, available carbohydrate without fibre" },
+        "fat": { "type": "number", "minimum": 0, "description": "g" },
+        "saturated_fat": { "type": "number", "minimum": 0, "description": "g" },
+        "sugars": { "type": "number", "minimum": 0, "description": "g" },
+        "salt": { "type": "number", "minimum": 0, "description": "g" },
+        "fiber": { "type": "number", "minimum": 0, "description": "g" },
+        "water": { "type": "number", "minimum": 0, "description": "ml" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

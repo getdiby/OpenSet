@@ -57,8 +57,8 @@ export function isExtensionField(name: string): boolean {
 }
 
 // Supported spec versions — the validator knows how to handle these
-export const SUPPORTED_VERSIONS = new Set(['1.0', '1.1', '1.2']);
-export const CURRENT_VERSION = '1.2';
+export const SUPPORTED_VERSIONS = new Set(['1.0', '1.1', '1.2', '1.3']);
+export const CURRENT_VERSION = '1.3';
 
 // Check if a value looks like a valid ValueObject structure
 export function isValueObjectShape(val: unknown): boolean {
@@ -71,3 +71,28 @@ export function isValueObjectShape(val: unknown): boolean {
 // Non-dimension fields on a set object that are always valid
 // x_cue: optional in-workout cues (array of { time_offset_s, message, distance_offset_m? }) — see spec extensions
 export const SET_NON_DIMENSION_FIELDS = new Set(['dimensions', 'note', 'x_cue']);
+
+// Nutrition vocabulary (1.3) — embedded from spec/v1/schema/nutrition.json
+export const NUTRIENT_UNITS: Record<string, string> = {
+  calories: 'kcal',
+  protein: 'g',
+  carbs: 'g',
+  fat: 'g',
+  saturated_fat: 'g',
+  sugars: 'g',
+  salt: 'g',
+  fiber: 'g',
+  water: 'ml',
+};
+
+export const ENERGY_KCAL_PER_G: Record<string, number> = { protein: 4, carbs: 4, fat: 9 };
+
+export const ALLERGEN_IDS = new Set([
+  'gluten', 'crustaceans', 'eggs', 'fish', 'peanuts', 'soybeans', 'milk',
+  'tree_nuts', 'celery', 'mustard', 'sesame', 'sulphites', 'lupin', 'molluscs',
+]);
+
+export const ALLERGEN_LEVELS = new Set(['contains', 'may_contain']);
+export const FOOD_STATES = new Set(['raw', 'cooked', 'dry', 'prepared']);
+export const FOOD_UNITS = new Set(['g', 'ml']);
+export const WEEKDAYS = new Set(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);

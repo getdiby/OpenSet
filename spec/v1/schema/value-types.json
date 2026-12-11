@@ -44,6 +44,9 @@
     "heart_rate": ["bpm"],
     "resistance": ["level", "%"],
     "calories": ["kcal"],
+    "mass": ["g"],
+    "volume": ["ml"],
+    "relative_mass": ["g/kg"],
     "metadata_duration": ["s", "min", "h", "day", "week"],
     "unitless": null
   }

@@ -21,6 +21,17 @@ export const MESSAGES: Record<string, MessageTemplate> = {
   E016: { level: 'error', template: '"{0}" must be {1}, or a map of locale code to that' },
   E017: { level: 'error', template: '"{0}" is a locale map with no entries — give it at least one locale' },
   E018: { level: 'error', template: '"{0}" is not a locale code (in "{1}") — use a BCP 47 tag such as en, hr or pt-BR' },
+  E019: { level: 'error', template: '"{0}" is not a nutrient name — use one of: calories, protein, carbs, fat, saturated_fat, sugars, salt, fiber, water' },
+  E020: { level: 'error', template: 'Schedule day "{0}" uses day type "{1}", which this plan does not define' },
+  E021: { level: 'error', template: 'Target "{0}" is not a nutrient name, so it is a custom target and needs a "name"' },
+  E022: { level: 'error', template: 'Target "{0}": a g/kg goal and "per": "body_weight" go together — one is here without the other' },
+  E023: { level: 'error', template: 'Target "{0}" has its goal in "{1}" — use {2}' },
+  E024: { level: 'error', template: 'Allergen "{0}" with level "{1}" is not valid — use one of the 14 allergen ids, with level contains or may_contain' },
+  E025: { level: 'error', template: 'gtin "{0}" must be 8, 12, 13 or 14 digits with a valid GS1 check digit' },
+  E026: { level: 'error', template: '{0} is in "{1}" but {2} uses "{3}" — the two units must be the same' },
+  E027: { level: 'error', template: 'food_id "{0}" not found in the provided food library' },
+  E028: { level: 'error', template: 'Ingredient "{0}" scales with "{1}", but its food has no known value above 0 for that nutrient' },
+  E029: { level: 'error', template: 'Portion is in "{0}" but its food is per 100 {1} — use "grams" for a food per 100 g and "ml" for a food per 100 ml' },
 
   // Warnings
   W010: { level: 'warn', template: 'Document version "{0}" is newer than this validator\'s version "{1}" — some features may not be validated' },
@@ -35,6 +46,10 @@ export const MESSAGES: Record<string, MessageTemplate> = {
   W009: { level: 'warn', template: 'Unknown namespaced extension field "{0}" present — valid but not part of the OpenSet standard' },
   W011: { level: 'warn', template: '"{0}" is a locale map without an "en" entry — readers that do not speak a listed locale have nothing to fall back to' },
   W012: { level: 'warn', template: '"{0}" in {1} is not an exercise in this library — the link resolves to nothing' },
+  W013: { level: 'warn', template: 'gtin "{0}" starts with an in-store prefix (02 or 20–29) — it is not unique outside the store that issued it' },
+  W014: { level: 'warn', template: 'calories target of {0} kcal is more than 5% away from the {1} kcal its protein, carbs and fat targets add up to' },
+  W015: { level: 'warn', template: 'Meal shares of day type "{0}" add up to {1}, not 1' },
+  W016: { level: 'warn', template: 'general_food_id "{0}" is not a food in this library — the link resolves to nothing' },
 };
 
 export function formatMessage(code: string, ...args: (string | number)[]): string {

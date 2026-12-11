@@ -4,6 +4,10 @@ import type {
   LocalizedText,
   LocalizedTextList,
   MediaAnimation,
+  FoodLibrary,
+  FoodPortion,
+  Recipe,
+  NutritionPlan,
   Workout,
   Program,
   ExecutionMode,
@@ -112,3 +116,63 @@ const resolved: string | undefined = resolveText(localizedExercise.name, 'hr');
 const resolvedList: string[] | undefined = resolveTextList(localizedExercise.aliases, 'en');
 
 export { plainExercise, localizedExercise, resolved, resolvedList };
+
+// === 1.3: nutrition ===
+
+const foods: FoodLibrary = {
+  openset_version: '1.3',
+  type: 'food_library',
+  id: 'example-foods',
+  name: 'Example Foods',
+  version: '1.0.0',
+  provider: 'example',
+  license: 'CC0-1.0',
+  foods: [
+    {
+      id: 'rice_white_cooked',
+      name: { en: 'White rice, cooked' },
+      state: 'cooked',
+      per: { type: 'fixed', value: 100, unit: 'g' },
+      nutrients: { calories: 130, carbs: 28.2 },
+      allergens: [],
+    },
+  ],
+};
+
+const recipe: Recipe = {
+  openset_version: '1.3',
+  type: 'recipe',
+  id: 'rice_bowl',
+  name: 'Rice bowl',
+  library: { id: 'example-foods' },
+  servings: 1,
+  ingredients: [
+    {
+      food_id: 'rice_white_cooked',
+      amount: { type: 'fixed', value: 250, unit: 'g' },
+      scales_with: 'carbs',
+      limits: { type: 'range', min: 100, max: 600, unit: 'g' },
+      step: 10,
+    },
+  ],
+};
+
+const plan: NutritionPlan = {
+  openset_version: '1.3',
+  type: 'nutrition_plan',
+  id: 'base',
+  name: 'Base',
+  targets: [
+    { id: 'carbs', per: 'body_weight', goal: { type: 'fixed', value: 5, unit: 'g/kg' } },
+    { id: 'steps', name: 'Steps', goal: { type: 'min', value: 8000, unit: 'steps' }, enabled: false },
+  ],
+  day_types: [
+    { id: 'rest', name: 'Rest day', meals: [{ name: 'Lunch', share: 1, options: [{ recipe_id: 'rice_bowl' }] }] },
+  ],
+  schedule: { mon: 'rest' },
+  note: 'Guidance, not a strict regime.',
+};
+
+const portions: FoodPortion[] = [{ name: '1 egg', grams: 50 }, { name: '1 glass', ml: 250 }];
+
+export { foods, recipe, plan, portions };
