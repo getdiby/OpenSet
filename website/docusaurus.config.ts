@@ -135,7 +135,7 @@ const config: Config = {
             {label: 'TypeScript Types', to: '/docs/tools/typescript-types'},
             {label: 'Code Generator', to: '/docs/tools/codegen'},
             {label: 'Conversion Tool', to: '/docs/tools/conversion'},
-            {label: 'Online Converter', href: 'https://getdiby.com/openset'},
+            {label: 'Convert with Diby', href: 'https://diby.io/openset'},
           ],
         },
         {
@@ -150,11 +150,11 @@ const config: Config = {
         {
           title: 'Company',
           items: [
-            {label: 'Diby', href: 'https://getdiby.com'},
+            {label: 'Diby', href: 'https://diby.io'},
           ],
         },
       ],
-      copyright: `Copyright \u00a9 ${new Date().getFullYear()} OpenSet Contributors. Released under the MIT License.<br/><span class="footer__backed-by">Backed by</span> <a href="https://getdiby.com" target="_blank" rel="noopener noreferrer" class="footer__diby-logo" aria-label="Built by Diby"><img src="/img/diby-logo.png" alt="Diby" loading="lazy" /></a>`,
+      copyright: `Copyright \u00a9 ${new Date().getFullYear()} OpenSet Contributors. Released under the MIT License.<br/><span class="footer__backed-by">Backed by</span> <a href="https://diby.io" target="_blank" rel="noopener noreferrer" class="footer__diby-logo" aria-label="Built by Diby"><img src="/img/diby-logo.png" alt="Diby" loading="lazy" /></a>`,
     },
     prism: {
       theme: prismThemes.github,
