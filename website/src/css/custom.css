@@ -277,6 +277,10 @@
   padding: 0.78rem 1rem;
 }
 
+.markdown td:first-child code:not(pre code) {
+  overflow-wrap: normal;
+}
+
 .markdown .theme-code-block {
   border: 1px solid var(--site-border);
   border-radius: 10px;

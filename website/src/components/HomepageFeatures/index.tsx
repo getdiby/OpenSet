@@ -37,12 +37,12 @@ const questions = [
     ),
   },
   {
-    question: 'Where can I find the nutrition specification?',
+    question: 'Does OpenSet cover nutrition?',
     answer: (
       <>
-        The <a href={references.nutrition.href}>nutrition module</a>{' '}
-        describes foods, recipes, and nutrition plans. It shares the same validator and
-        TypeScript package as the training module.
+        Yes. The <Link to="/docs/spec/nutrition">nutrition module</Link>{' '}
+        describes foods, recipes, nutrition plans, and what an athlete ate. It shares the same
+        validator and TypeScript package as the training module.
       </>
     ),
   },

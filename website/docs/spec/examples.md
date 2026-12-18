@@ -1,8 +1,14 @@
 ---
 title: Examples
-description: Full OpenSet workout and program examples in JSON — minimal workout, program with phases, execution modes, and library usage.
+description: Full OpenSet examples in JSON — workouts, programs with phases, execution modes, libraries, recipes, and nutrition plans.
 keywords: [OpenSet, examples, workout JSON, program JSON]
 ---
+
+import CodeBlock from '@theme/CodeBlock';
+import foodLibrary from '../../../examples/food-library.json';
+import recipe from '../../../examples/recipe.json';
+import nutritionPlan from '../../../examples/nutrition-plan.json';
+import nutritionExecution from '../../../examples/nutrition-execution.json';
 
 # Examples
 
@@ -1012,6 +1018,56 @@ Reusable workout template collection demonstrating library metadata, media attac
   ]
 }
 ```
+
+</details>
+
+---
+
+## Nutrition Examples
+
+One set of four documents: the recipe uses the foods, the plan uses the recipe, and the execution is one day on the plan.
+
+### Food library
+
+Raw and cooked foods, a drink per 100 ml, portions, allergens, and a branded food with a barcode. See [Food library](/docs/spec/nutrition/food-library).
+
+<details>
+<summary><code>food-library.json</code></summary>
+
+<CodeBlock language="json">{JSON.stringify(foodLibrary, null, 2)}</CodeBlock>
+
+</details>
+
+### Recipe
+
+A chicken and rice bowl. The rice scales with the carbs target, inside its limits. See [Recipe](/docs/spec/nutrition/recipes).
+
+<details>
+<summary><code>recipe.json</code></summary>
+
+<CodeBlock language="json">{JSON.stringify(recipe, null, 2)}</CodeBlock>
+
+</details>
+
+### Nutrition plan
+
+Targets in g/kg, a custom target, rest and training days, meals with shares, and a weekly schedule. See [Nutrition plan](/docs/spec/nutrition/plans).
+
+<details>
+<summary><code>nutrition-plan.json</code></summary>
+
+<CodeBlock language="json">{JSON.stringify(nutritionPlan, null, 2)}</CodeBlock>
+
+</details>
+
+### Nutrition execution
+
+One rest day on the plan above: meals, water, a supplement, and a dinner that is only a photo. See [Nutrition execution](/docs/spec/nutrition/execution).
+
+<details>
+<summary><code>nutrition-execution.json</code></summary>
+
+<CodeBlock language="json">{JSON.stringify(nutritionExecution, null, 2)}</CodeBlock>
 
 </details>
 

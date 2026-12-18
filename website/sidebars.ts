@@ -31,9 +31,15 @@ const sidebars: SidebarsConfig = {
     },
     'spec/extensions',
     {
-      type: 'link',
-      label: references.nutrition.label,
-      href: references.nutrition.href,
+      type: 'category',
+      label: 'Nutrition',
+      link: { type: 'doc', id: 'spec/nutrition' },
+      items: [
+        'spec/nutrition/food-library',
+        'spec/nutrition/recipes',
+        'spec/nutrition/plans',
+        'spec/nutrition/execution',
+      ],
     },
     'spec/examples',
     {

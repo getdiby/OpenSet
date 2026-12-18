@@ -35,6 +35,15 @@ import type {
   SetRef,
   DimensionResult,
   WorkoutRef,
+  FoodLibrary,
+  Food,
+  Recipe,
+  Ingredient,
+  NutritionPlan,
+  NutritionTarget,
+  NutritionExecution,
+  NutritionEntry,
+  EatenFood,
 } from '@diby/openset-types';
 ```
 
@@ -262,5 +271,84 @@ interface WorkoutExecution {
     device?: string;
     mapping_summary?: string;
   };
+}
+```
+
+## Nutrition types
+
+The types of the [nutrition module](/docs/spec/nutrition). A name is `LocalizedText`: a string, or a map of locale codes to strings.
+
+```typescript
+type NutrientName =
+  | 'calories' | 'protein' | 'carbs' | 'fat'
+  | 'saturated_fat' | 'sugars' | 'salt' | 'fiber' | 'water';
+
+type Nutrients = Partial<Record<NutrientName, number>>; // a missing key means unknown
+
+interface Food {
+  id: string;
+  name: LocalizedText;
+  brand?: string;
+  general_food_id?: string;
+  gtin?: string;
+  state?: 'raw' | 'cooked' | 'dry' | 'prepared';
+  per: { type: 'fixed'; value: number; unit: 'g' | 'ml' }; // always 100
+  nutrients: Nutrients;
+  source?: { provider: string; id?: string };
+  portions?: FoodPortion[];
+  allergens?: FoodAllergen[];
+  tags?: string[];
+}
+
+interface Recipe {
+  openset_version: string;
+  type: 'recipe';
+  id: string;
+  name: LocalizedText;
+  library?: { id: string; version?: string };
+  servings: number;
+  ingredients: Ingredient[];
+  steps?: LocalizedText[];
+  tags?: string[];
+}
+
+interface NutritionTarget {
+  id: NutrientName | (string & {}); // a custom id needs a name
+  name?: LocalizedText;
+  goal: NutritionGoal;              // fixed, range or min, with a unit
+  per?: 'body_weight';
+  enabled?: boolean;
+}
+
+interface NutritionPlan {
+  openset_version: string;
+  type: 'nutrition_plan';
+  id: string;
+  name: LocalizedText;
+  targets: NutritionTarget[];
+  day_types?: DayType[];
+  schedule?: Partial<Record<Weekday, string>>;
+  note?: string;
+}
+
+interface EatenFood {
+  food_id?: string;
+  name?: LocalizedText;
+  amount?: { type: 'fixed'; value: number; unit: 'g' | 'ml' };
+  nutrients: Nutrients;             // totals for the amount eaten
+  custom?: Record<string, CustomAmount>;
+  estimated?: boolean;
+}
+
+interface NutritionExecution {
+  openset_version: string;
+  type: 'nutrition_execution';
+  execution_id: string;
+  date: string;
+  plan_ref?: { plan_id: string; day_type_id?: string };
+  body_weight?: { type: 'fixed'; value: number; unit: 'kg' };
+  targets?: ResolvedTarget[];       // like NutritionTarget, never g/kg
+  library?: { id: string; version?: string };
+  entries: NutritionEntry[];
 }
 ```
