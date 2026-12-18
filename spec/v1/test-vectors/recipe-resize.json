@@ -1,0 +1,227 @@
+{
+  "$comment": "OpenSet v1.3 — test vectors for the recipe resize method (spec/v1/README.md, 'Resizing a recipe'). 'targets' are the targets of the day. 'expected.amounts' are for one serving, in ingredient order. 'expected.gaps' are rounded to 0.1.",
+  "foods": [
+    { "id": "rice_white_cooked", "nutrients": { "carbs": 28.2, "protein": 2.7, "fat": 0.3 } },
+    { "id": "chicken_breast_raw", "nutrients": { "carbs": 0, "protein": 22.5, "fat": 2.6 } },
+    { "id": "olive_oil", "nutrients": { "carbs": 0, "protein": 0, "fat": 100 } },
+    { "id": "oats_dry", "nutrients": { "carbs": 60, "protein": 13, "fat": 7 } },
+    { "id": "banana_raw", "nutrients": { "carbs": 20, "protein": 1.1, "fat": 0.3 } },
+    { "id": "potato_boiled", "nutrients": { "carbs": 20, "protein": 2, "fat": 0.1 } }
+  ],
+  "vectors": [
+    {
+      "name": "g/kg goal at 60 kg: 4 x 60 = 240 g, lunch 0.47 = 112.8 g, factor 1.6",
+      "body_weight": 60,
+      "share": 0.47,
+      "targets": [{ "id": "carbs", "per": "body_weight", "goal": { "type": "fixed", "value": 4, "unit": "g/kg" } }],
+      "recipe": {
+        "servings": 1,
+        "ingredients": [
+          { "food_id": "rice_white_cooked", "scales_with": "carbs", "amount": { "type": "fixed", "value": 250, "unit": "g" }, "limits": { "type": "range", "min": 100, "max": 600, "unit": "g" }, "step": 10 },
+          { "food_id": "chicken_breast_raw", "amount": { "type": "fixed", "value": 150, "unit": "g" } },
+          { "food_id": "olive_oil", "amount": { "type": "fixed", "value": 10, "unit": "g" } }
+        ]
+      },
+      "expected": { "amounts": [400, 150, 10], "gaps": {} }
+    },
+    {
+      "name": "the same at 80 kg: 533.3 g rounds to 530 g",
+      "body_weight": 80,
+      "share": 0.47,
+      "targets": [{ "id": "carbs", "per": "body_weight", "goal": { "type": "fixed", "value": 4, "unit": "g/kg" } }],
+      "recipe": {
+        "servings": 1,
+        "ingredients": [
+          { "food_id": "rice_white_cooked", "scales_with": "carbs", "amount": { "type": "fixed", "value": 250, "unit": "g" }, "limits": { "type": "range", "min": 100, "max": 600, "unit": "g" }, "step": 10 },
+          { "food_id": "chicken_breast_raw", "amount": { "type": "fixed", "value": 150, "unit": "g" } },
+          { "food_id": "olive_oil", "amount": { "type": "fixed", "value": 10, "unit": "g" } }
+        ]
+      },
+      "expected": { "amounts": [530, 150, 10], "gaps": {} }
+    },
+    {
+      "name": "a step of 25: 533.3 g rounds to 525 g",
+      "body_weight": 80,
+      "share": 0.47,
+      "targets": [{ "id": "carbs", "per": "body_weight", "goal": { "type": "fixed", "value": 4, "unit": "g/kg" } }],
+      "recipe": {
+        "servings": 1,
+        "ingredients": [
+          { "food_id": "rice_white_cooked", "scales_with": "carbs", "amount": { "type": "fixed", "value": 250, "unit": "g" }, "step": 25 }
+        ]
+      },
+      "expected": { "amounts": [525], "gaps": {} }
+    },
+    {
+      "name": "stopped by the upper limit at 100 kg: 666.7 g stays at 600 g, 18.8 g of carbs missing",
+      "body_weight": 100,
+      "share": 0.47,
+      "targets": [{ "id": "carbs", "per": "body_weight", "goal": { "type": "fixed", "value": 4, "unit": "g/kg" } }],
+      "recipe": {
+        "servings": 1,
+        "ingredients": [
+          { "food_id": "rice_white_cooked", "scales_with": "carbs", "amount": { "type": "fixed", "value": 250, "unit": "g" }, "limits": { "type": "range", "min": 100, "max": 600, "unit": "g" } },
+          { "food_id": "chicken_breast_raw", "amount": { "type": "fixed", "value": 150, "unit": "g" } }
+        ]
+      },
+      "expected": { "amounts": [600, 150], "gaps": { "carbs": 18.8 } }
+    },
+    {
+      "name": "fixed part above the meal target, no limits: the marked food goes to 0 g",
+      "share": 0.2,
+      "targets": [{ "id": "carbs", "goal": { "type": "fixed", "value": 100, "unit": "g" } }],
+      "recipe": {
+        "servings": 1,
+        "ingredients": [
+          { "food_id": "oats_dry", "amount": { "type": "fixed", "value": 50, "unit": "g" } },
+          { "food_id": "banana_raw", "scales_with": "carbs", "amount": { "type": "fixed", "value": 120, "unit": "g" } }
+        ]
+      },
+      "expected": { "amounts": [50, 0], "gaps": { "carbs": -10 } }
+    },
+    {
+      "name": "fixed part above the meal target, with limits: the marked food goes to its lower limit",
+      "share": 0.2,
+      "targets": [{ "id": "carbs", "goal": { "type": "fixed", "value": 100, "unit": "g" } }],
+      "recipe": {
+        "servings": 1,
+        "ingredients": [
+          { "food_id": "oats_dry", "amount": { "type": "fixed", "value": 50, "unit": "g" } },
+          { "food_id": "banana_raw", "scales_with": "carbs", "amount": { "type": "fixed", "value": 120, "unit": "g" }, "limits": { "type": "range", "min": 50, "max": 200, "unit": "g" } }
+        ]
+      },
+      "expected": { "amounts": [50, 50], "gaps": { "carbs": -20 } }
+    },
+    {
+      "name": "servings 2: every amount is divided by 2 first",
+      "body_weight": 60,
+      "share": 0.47,
+      "targets": [{ "id": "carbs", "per": "body_weight", "goal": { "type": "fixed", "value": 4, "unit": "g/kg" } }],
+      "recipe": {
+        "servings": 2,
+        "ingredients": [
+          { "food_id": "rice_white_cooked", "scales_with": "carbs", "amount": { "type": "fixed", "value": 500, "unit": "g" }, "limits": { "type": "range", "min": 100, "max": 600, "unit": "g" } },
+          { "food_id": "chicken_breast_raw", "amount": { "type": "fixed", "value": 300, "unit": "g" } },
+          { "food_id": "olive_oil", "amount": { "type": "fixed", "value": 20, "unit": "g" } }
+        ]
+      },
+      "expected": { "amounts": [400, 150, 10], "gaps": {} }
+    },
+    {
+      "name": "round half up: 405 g becomes 410 g",
+      "share": 1,
+      "targets": [{ "id": "carbs", "goal": { "type": "fixed", "value": 81, "unit": "g" } }],
+      "recipe": {
+        "servings": 1,
+        "ingredients": [
+          { "food_id": "potato_boiled", "scales_with": "carbs", "amount": { "type": "fixed", "value": 200, "unit": "g" } }
+        ]
+      },
+      "expected": { "amounts": [410], "gaps": {} }
+    },
+    {
+      "name": "round half up does not depend on floating-point error: 3 x 47 x 0.23 = 32.43 g, factor 2.3, 115 g becomes 120 g",
+      "body_weight": 47,
+      "share": 0.23,
+      "targets": [{ "id": "carbs", "per": "body_weight", "goal": { "type": "fixed", "value": 3, "unit": "g/kg" } }],
+      "recipe": {
+        "servings": 1,
+        "ingredients": [
+          { "food_id": "rice_white_cooked", "scales_with": "carbs", "amount": { "type": "fixed", "value": 50, "unit": "g" } }
+        ]
+      },
+      "expected": { "amounts": [120], "gaps": {} }
+    },
+    {
+      "name": "limit, round, limit again: 598 g is cut to 595 g, rounds to 600 g, is cut to 595 g",
+      "share": 1,
+      "targets": [{ "id": "carbs", "goal": { "type": "fixed", "value": 119.6, "unit": "g" } }],
+      "recipe": {
+        "servings": 1,
+        "ingredients": [
+          { "food_id": "potato_boiled", "scales_with": "carbs", "amount": { "type": "fixed", "value": 200, "unit": "g" }, "limits": { "type": "range", "min": 100, "max": 595, "unit": "g" } }
+        ]
+      },
+      "expected": { "amounts": [595], "gaps": { "carbs": 0.6 } }
+    },
+    {
+      "name": "two foods marked for one nutrient keep their ratio: factor 1.5",
+      "share": 0.5,
+      "targets": [{ "id": "carbs", "goal": { "type": "fixed", "value": 229.2, "unit": "g" } }],
+      "recipe": {
+        "servings": 1,
+        "ingredients": [
+          { "food_id": "rice_white_cooked", "scales_with": "carbs", "amount": { "type": "fixed", "value": 200, "unit": "g" } },
+          { "food_id": "banana_raw", "scales_with": "carbs", "amount": { "type": "fixed", "value": 100, "unit": "g" } }
+        ]
+      },
+      "expected": { "amounts": [300, 150], "gaps": {} }
+    },
+    {
+      "name": "two marked nutrients, each on its own: the protein in 250 g of rice is the fixed part for the chicken",
+      "body_weight": 60,
+      "share": 0.47,
+      "targets": [
+        { "id": "carbs", "per": "body_weight", "goal": { "type": "fixed", "value": 4, "unit": "g/kg" } },
+        { "id": "protein", "per": "body_weight", "goal": { "type": "fixed", "value": 1.8, "unit": "g/kg" } }
+      ],
+      "recipe": {
+        "servings": 1,
+        "ingredients": [
+          { "food_id": "rice_white_cooked", "scales_with": "carbs", "amount": { "type": "fixed", "value": 250, "unit": "g" } },
+          { "food_id": "chicken_breast_raw", "scales_with": "protein", "amount": { "type": "fixed", "value": 150, "unit": "g" } },
+          { "food_id": "olive_oil", "amount": { "type": "fixed", "value": 10, "unit": "g" } }
+        ]
+      },
+      "expected": { "amounts": [400, 200, 10], "gaps": {} }
+    },
+    {
+      "name": "a range goal uses its middle: 200 to 280 g is 240 g",
+      "share": 0.47,
+      "targets": [{ "id": "carbs", "goal": { "type": "range", "min": 200, "max": 280, "unit": "g" } }],
+      "recipe": {
+        "servings": 1,
+        "ingredients": [
+          { "food_id": "rice_white_cooked", "scales_with": "carbs", "amount": { "type": "fixed", "value": 250, "unit": "g" } }
+        ]
+      },
+      "expected": { "amounts": [400], "gaps": {} }
+    },
+    {
+      "name": "a min goal uses its value",
+      "share": 0.47,
+      "targets": [{ "id": "carbs", "goal": { "type": "min", "value": 240, "unit": "g" } }],
+      "recipe": {
+        "servings": 1,
+        "ingredients": [
+          { "food_id": "rice_white_cooked", "scales_with": "carbs", "amount": { "type": "fixed", "value": 250, "unit": "g" } }
+        ]
+      },
+      "expected": { "amounts": [400], "gaps": {} }
+    },
+    {
+      "name": "a g/kg goal with no body weight resizes nothing",
+      "share": 0.47,
+      "targets": [{ "id": "carbs", "per": "body_weight", "goal": { "type": "fixed", "value": 4, "unit": "g/kg" } }],
+      "recipe": {
+        "servings": 1,
+        "ingredients": [
+          { "food_id": "rice_white_cooked", "scales_with": "carbs", "amount": { "type": "fixed", "value": 250, "unit": "g" } }
+        ]
+      },
+      "expected": { "amounts": [250], "gaps": {} }
+    },
+    {
+      "name": "a target that is switched off resizes nothing",
+      "share": 0.47,
+      "targets": [{ "id": "carbs", "enabled": false, "goal": { "type": "fixed", "value": 240, "unit": "g" } }],
+      "recipe": {
+        "servings": 1,
+        "ingredients": [
+          { "food_id": "rice_white_cooked", "scales_with": "carbs", "amount": { "type": "fixed", "value": 250, "unit": "g" } }
+        ]
+      },
+      "expected": { "amounts": [250], "gaps": {} }
+    }
+  ]
+}

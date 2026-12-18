@@ -1,15 +1,27 @@
-# OpenSet
+# OpenSet: an open standard for training and nutrition data
 
 [npm @diby/openset-types](https://www.npmjs.com/package/@diby/openset-types)
 [npm @diby/openset-validator](https://www.npmjs.com/package/@diby/openset-validator)
 [npm @diby/openset-codegen](https://www.npmjs.com/package/@diby/openset-codegen)
 [License: MIT](./LICENSE)
 
-An open, sport-agnostic standard for representing structured training workouts and programs as machine-readable data.
+An open, sport-agnostic standard for representing structured training and nutrition data — workouts, programs, foods, recipes and nutrition plans — as machine-readable JSON.
 
 ## What is OpenSet?
 
 OpenSet is a JSON-based data standard for describing training workouts across any sport or physical activity. It defines a strict vocabulary for how workouts are structured — from high-level programs down to individual sets and their prescribed dimensions — so that coaches, athletes, and software tools can exchange training data without ambiguity.
+
+## Layout
+
+OpenSet is one shared core with two modules.
+
+| Part | Holds | Schemas in `spec/v1/schema/` |
+| --- | --- | --- |
+| **Core** | The envelope (`openset_version`, `type`, `x_` extensions), value objects and units, localized text | `value-types.json`, `dimensions.json` |
+| **Training** | Workouts, programs, exercise and workout libraries, workout executions | `openset.schema.json`, `exercise-library.schema.json`, `workout-library.schema.json`, `workout-execution.schema.json` |
+| **Nutrition** (1.3) | Food libraries, recipes, nutrition plans | `food-library.schema.json`, `recipe.schema.json`, `nutrition-plan.schema.json`, `nutrition.json` |
+
+Both modules share one validator and one types package. The [specification](./spec/v1/README.md) describes each module.
 
 ## Quick Start
 
@@ -90,6 +102,7 @@ openset/
 ├── spec/v1/                    # Specification files
 │   ├── schema/                 # JSON Schemas and vocabulary
 │   ├── libraries/              # Canonical exercise library
+│   ├── test-vectors/           # Inputs and expected results for normative methods
 │   └── types/                  # TypeScript type definitions
 ├── packages/
 │   ├── typescript-types/       # @diby/openset-types npm package
@@ -103,13 +116,15 @@ openset/
 
 **Data Hierarchy:** `Program > Phase > Workout > Block > Series > Exercise > Set`
 
-**Document types:** `workout`, `program`, `workout_library`
+**Document types:** `workout`, `program`, `workout_library` (training); `food_library`, `recipe`, `nutrition_plan` (nutrition)
 
 **Workout** is the minimum valid standalone document.
 
 **Execution Modes** define how exercises in a series flow: `SEQUENTIAL`, `CIRCUIT`, `SUPERSET`, `AMRAP`, `FOR_TIME`, `INTERVAL`, `TABATA`, `EMOM`, `LADDER`, `CLUSTER`.
 
 **Set Dimensions** define the measurable axes of each set. The `dimensions` array declares which dimensions are required (e.g., `["reps", "load"]`), and any other known dimension can be added freely.
+
+**Nutrition** mirrors training: a food is to a recipe what an exercise is to a workout, and a nutrition plan is to recipes what a program is to workouts. A plan with targets only is valid; day types, meals and recipes add depth. A recipe saves the rule, not the grams: one written method resizes it for an athlete's targets and body weight.
 
 **Value Types** describe how targets are prescribed: `fixed` (exact), `range` (min/max), `min` (at least), `amrap` (as many as possible), `max` (maximum effort), `any` (no target).
 

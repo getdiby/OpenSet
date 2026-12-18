@@ -1,6 +1,6 @@
 {
   "name": "@diby/openset-codegen",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Fluent TypeScript builder for constructing valid OpenSet documents",
   "license": "MIT",
   "type": "module",
@@ -35,7 +35,7 @@
     "@diby/openset-types": "*"
   },
   "peerDependencies": {
-    "@diby/openset-validator": "^1.2.0"
+    "@diby/openset-validator": "^1.3.0"
   },
   "peerDependenciesMeta": {
     "@diby/openset-validator": {
