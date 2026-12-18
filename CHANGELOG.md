@@ -14,14 +14,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`nutrition_execution`** (`nutrition-execution.schema.json`): what an athlete ate and drank on one day. It is to `nutrition_plan` what `workout_execution` is to a workout. Each entry holds the foods eaten with the nutrients for that amount, a note, or a photo. The targets of the day are copied in, with every g/kg goal resolved to grams.
 - `id` on a planned meal, optional, so that an entry can point at it.
 - `meal_types` in `nutrition.json`: `breakfast`, `lunch`, `dinner`, `snack`.
-- Validation path for the new type. Warnings `W017` (`meal_id` without a day type), `W018` (a food eaten that is not in the provided library), `W019` (macros above the amount eaten, the sign of values per 100 g). `E019`, `E021`, `E023` and `E026` cover it too.
-- `@diby/openset-types` exports `NutritionExecution`, `NutritionEntry`, `EatenFood`, `ResolvedTarget`, `MealType`, `NutritionEntrySource` and `Nutrients`.
+- Validation path for the new type. Warnings `W017` (`meal_id` without a day type), `W018` (a food eaten that is not in the provided library), `W019` (macros above the amount eaten, the sign of values per 100 g), `W020` (a custom amount that nothing names). `E019`, `E021`, `E023` and `E026` cover it too.
+- `@diby/openset-types` exports `NutritionExecution`, `NutritionEntry`, `EatenFood`, `CustomAmount`, `ResolvedTarget`, `MealType`, `NutritionEntrySource` and `Nutrients`.
 - `examples/nutrition-execution.json`, one day on the example plan.
 
 ### Changed
 
 - The `id` of a recipe, a plan, a target and a day type is any string that is not empty. 1.3 asked for snake_case, which a UUID is not. A food `id` stays snake_case.
-- In a nutrition document the validator now reports a missing or malformed `openset_version`, and a field it does not know. The JSON Schemas already rejected both.
+- In a nutrition document the validator now reports a missing or malformed `openset_version`, and a field it does not know. The JSON Schemas already rejected both. It does not report unknown fields in a document newer than itself, so a later minor version can add fields.
+- The `library` of a recipe needs an `id`.
+- `water` is defined: water that is drunk. The moisture in other food is not counted.
 
 ### Unchanged
 

@@ -41,7 +41,7 @@ const result = validate(document, {
 });
 ```
 
-To check a recipe against its foods (every `food_id` exists, units match, a marked ingredient has a value to scale with), pass the food library:
+To check a recipe against its foods (every `food_id` exists, units match, a marked ingredient has a value to scale with), pass the food library. A nutrition execution takes it too, and warns about a `food_id` that is not in it:
 
 ```typescript
 const result = validate(recipe, {
@@ -92,6 +92,9 @@ npx openset validate ./my-workout.json --json
 | E013 | Unknown dimension without valid namespace prefix |
 | E014 | Unsupported major `openset_version` |
 | E015 | Extension field has invalid value shape (must be a valid ValueObject) |
+| E016 | A text field must be a string, or a map of locale code to string |
+| E017 | A locale map must have at least one entry |
+| E018 | A locale map key must be a BCP 47 tag such as `en` or `pt-BR` |
 | E019 | Nutrient keys of a food, of a food eaten, and `scales_with` must be nutrient names |
 | E020 | `schedule` must use day types the plan defines |
 | E021 | A custom target (its `id` is not a nutrient name) must have a `name` |
@@ -119,13 +122,16 @@ npx openset validate ./my-workout.json --json
 | W008 | Uneven set counts in non-SEQUENTIAL series |
 | W009 | Unknown namespaced extension field |
 | W010 | Document minor version newer than validator minor version |
+| W011 | A locale map has no `en` entry |
+| W012 | `progressions`, `regressions` or `variations` name an exercise that is not in the library |
 | W013 | `gtin` starts with an in-store prefix (02, 20–29) |
 | W014 | `calories` target more than 5% away from what its protein, carbs and fat targets add up to |
 | W015 | Meal shares of a day type do not add up to 1 |
 | W016 | `general_food_id` is not a food in the library |
 | W017 | An entry has a `meal_id`, but `plan_ref` has no `day_type_id` to find the meal in |
 | W018 | A food eaten has a `food_id` that is not in the provided food library |
-| W019 | `protein`, `carbs` and `fat` of a food eaten add up to more than its amount in g (1.5 g of rounding is allowed) |
+| W019 | `protein`, `carbs` and `fat` of a food eaten add up to more than its amount in g (1.5 g of rounding per 100 g is allowed, and at least 1.5 g) |
+| W020 | A `custom` amount has no `name`, and no target with its id is in `targets` |
 
 ## License
 

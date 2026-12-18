@@ -218,7 +218,7 @@ These are the seven values of an EU nutrition label, plus fibre and water.
 | `sugars` | g | All mono- and disaccharides, without polyols. Part of `carbs` |
 | `salt` | g | Salt equivalent: salt = sodium × 2.5. There is no sodium field |
 | `fiber` | g | Dietary fibre. Not part of `carbs` |
-| `water` | ml | Water |
+| `water` | ml | Water that is drunk: plain water, or the water in a drink. The moisture in other food is not counted |
 
 Data that counts carbohydrate with fibre in it (common on US labels) must subtract the fibre first.
 
@@ -306,6 +306,7 @@ targets. Day types, meals and recipes are optional depth on the same document ty
     { "id": "protein", "per": "body_weight", "goal": { "type": "fixed", "value": 1.8, "unit": "g/kg" } },
     { "id": "carbs", "per": "body_weight", "goal": { "type": "fixed", "value": 5, "unit": "g/kg" } },
     { "id": "sugars", "goal": { "type": "range", "min": 0, "max": 60, "unit": "g" } },
+    { "id": "creatine", "name": "Creatine", "goal": { "type": "min", "value": 5, "unit": "g" } },
     { "id": "water", "enabled": false, "goal": { "type": "min", "value": 2500, "unit": "ml" } }
   ],
   "day_types": [
@@ -428,9 +429,13 @@ or a plan does not change the day.
 ```
 
 **The day.** `date` is the athlete's local day. Every entry belongs to that day, also one eaten
-after midnight: `eaten_at` does not move it. `plan_ref` names the plan and the day type the day
-followed. `targets` are the targets that applied, without those switched off. They are resolved:
-a g/kg goal is already in g, and `body_weight` is the weight that was used.
+after midnight: the app or the athlete chooses the day, and `eaten_at` does not move it. `plan_ref`
+names the plan and the day type the day followed.
+
+**Targets of the day.** `targets` are the targets that applied, as the plan writes them, with every
+g/kg goal resolved to g. `body_weight` is the weight that was used. A target that is switched off
+is left out, and so is a g/kg target when there is no body weight. Computed calories are not a
+written target: a reader computes them from these targets, as it does for a plan.
 
 **Entries.** An entry is one thing logged: a meal, a drink, a supplement, or a number typed in.
 
@@ -438,7 +443,8 @@ a g/kg goal is already in g, and `body_weight` is the weight that was used.
   measured yet is an entry with `media` and no `foods`.
 - `meal_type` is `breakfast`, `lunch`, `dinner` or `snack`. Any other meal has a `name` and no
   `meal_type`. An entry can have both.
-- `eaten_at` is a date and time with a UTC offset.
+- `eaten_at` is a date and time with the UTC offset of the athlete at that moment, so it also gives
+  the time on the athlete's clock.
 - `meal_id` is a meal of the day type that `plan_ref` names. `recipe_id` is the recipe it was made
   from. `foods` holds the amounts eaten, not the amounts planned.
 - `source` says where the entry came from: the `provider`, and the provider's own `id` of it. It
@@ -449,10 +455,12 @@ eaten, not values per 100 g. A missing key means unknown, `0` means zero, and `{
 known. `amount` is the edible weight or volume, and `food_id` the library food it was logged from.
 All three of `food_id`, `name` and `amount` are optional: 500 ml of water typed in is
 `{ "nutrients": { "water": 500 } }`. `custom` holds amounts that count toward custom targets, by
-target `id`, in the unit of the target. `estimated: true` marks a guess, for example from a photo.
+target `id`, in the unit of the target. Such an amount has its own `name` when `targets` has no
+target with that `id`. `estimated: true` marks a guess, for example from a photo.
 
-**Totals.** The total of a day is the sum over all foods in all entries. It is not stored. The
-calories of a food are its own value: a reader does not compute them from the macros. An app that
+**Totals.** The total of a day is the sum over all foods in all entries, for each nutrient and each
+custom `id`. It is not stored. An unknown value adds nothing, so a total with unknown values in it
+is a lower bound. The calories of a food are its own value: a reader does not compute them from the macros. An app that
 logs protein, carbs and fat and wants the energy to count writes `calories` too.
 
 ### Not in the nutrition module
@@ -462,7 +470,7 @@ of energy.
 
 ## Validation
 
-The `@diby/openset-validator` package enforces 28 error rules and 19 warning rules. Errors make a document invalid. Warnings are informational.
+The `@diby/openset-validator` package enforces 28 error rules and 20 warning rules. Errors make a document invalid. Warnings are informational.
 
 See the [validator README](../../packages/validator/README.md) for the full rule reference.
 
@@ -494,4 +502,5 @@ OpenSet can represent the same prescription intent as other workout and prescrip
 | 1.4 | `nutrition_execution`: what an athlete ate on one day; `id` on a planned meal; any string as the `id` of a recipe, plan, target or day type |
 
 A validator accepts any minor version it knows and warns on one newer than itself, so a 1.0 document
-keeps validating under a 1.4 validator, unchanged.
+keeps validating under a 1.4 validator, unchanged. A validator does not report fields it does not know
+in a newer document. A JSON Schema file does: it describes its own version only.

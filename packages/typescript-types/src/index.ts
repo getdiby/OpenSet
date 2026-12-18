@@ -694,6 +694,13 @@ export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 /** A target of the day as it applied: the goal is an amount, never g/kg. */
 export type ResolvedTarget = Pick<NutritionTarget, 'id' | 'name' | 'goal'>;
 
+export interface CustomAmount {
+  /** Needed when `targets` has no target with this id. */
+  name?: LocalizedText;
+  value: number;
+  unit: string;
+}
+
 export interface EatenFood {
   /** The library food it was logged from. */
   food_id?: string;
@@ -703,7 +710,7 @@ export interface EatenFood {
   /** Totals for the amount that was eaten, not per 100 g. A missing key means unknown. */
   nutrients: Nutrients;
   /** Amounts that count toward custom targets, keyed by target id. */
-  custom?: Record<string, { value: number; unit: string }>;
+  custom?: Record<string, CustomAmount>;
   /** True when the amount or the nutrients are a guess. Default false. */
   estimated?: boolean;
 }
@@ -719,7 +726,7 @@ export interface NutritionEntry {
   id: string;
   name?: LocalizedText;
   meal_type?: MealType;
-  /** Date and time with a UTC offset. */
+  /** Date and time with the UTC offset of the athlete at that moment. */
   eaten_at?: string;
   /** The planned meal, in the day type `plan_ref` names. */
   meal_id?: string;

@@ -555,6 +555,25 @@ describe('1.4 — nutrition_execution', () => {
     expect(result.errors).toMatchObject([{ code: 'E026', path: 'entries[0].foods[0].custom.creatine' }]);
   });
 
+  it('W020: a custom amount needs a name or a target', () => {
+    const doc = (amount: any, extra: any = {}) => execution([entry({ foods: [{ nutrients: {}, custom: { creatine: amount } }] })], extra);
+    const targets = [{ id: 'creatine', name: 'Creatine', goal: { type: 'fixed', value: 5, unit: 'g' } }];
+    expect(codes(validate(doc({ value: 5, unit: 'g' })).warnings)).toEqual(['W020']);
+    expectClean(doc({ name: 'Creatine', value: 5, unit: 'g' }));
+    expectClean(doc({ value: 5, unit: 'g' }, { targets }));
+  });
+
+  it('reports a duplicate target id', () => {
+    const target = { id: 'carbs', goal: grams(240) };
+    expect(validate(execution([], { targets: [target, target] })).errors).toMatchObject([{ path: 'targets[1].id' }]);
+  });
+
+  it('needs the id of a library', () => {
+    expectRejected(execution([], { library: {} }), 'SCHEMA', 'library');
+    expect(validate(recipe(undefined, { library: { version: '1.0.0' } })).valid).toBe(false);
+    expect(schemaCheck('recipe')(recipe(undefined, { library: { version: '1.0.0' } }))).toBe(false);
+  });
+
   it('W017: a meal_id needs a day type to be found in', () => {
     const doc = (plan_ref: any) => execution([entry({ meal_id: 'lunch' })], { plan_ref });
     expect(codes(validate(doc({ plan_id: 'base' })).warnings)).toEqual(['W017']);
@@ -571,6 +590,9 @@ describe('1.4 — nutrition_execution', () => {
     const of = (amount: any, carbs: number) => codes(validate(execution([entry({ foods: [{ amount, nutrients: { carbs } }] })])).warnings);
     expect(of(grams(30), 75)).toEqual(['W019']);
     expect(of(grams(30), 31.5)).toEqual([]);
+    expect(of(grams(30), 31.6)).toEqual(['W019']);
+    expect(of(grams(200), 203)).toEqual([]);
+    expect(of(grams(200), 203.1)).toEqual(['W019']);
     expect(of({ type: 'fixed', value: 30, unit: 'ml' }, 40)).toEqual([]);
   });
 
@@ -607,6 +629,13 @@ describe('1.4 — tighter checks on every nutrition document', () => {
   it('reports a field it does not know, at any depth', () => {
     expect(validate(recipe([ingredient({ scale_with: 'carbs' })])).errors).toMatchObject([{ path: 'ingredients[0].scale_with' }]);
     expect(validate(plan({ notes: 'x' })).errors).toMatchObject([{ path: 'notes' }]);
+  });
+
+  it('lets a document of a later minor version have fields it does not know', () => {
+    const doc = { ...plan({ targets: [{ id: 'carbs', goal: grams(240), later: 1 }] }), later: 1 };
+    expect(validate(doc).valid).toBe(false);
+    expect(validate({ ...doc, openset_version: '1.99' })).toMatchObject({ valid: true, warnings: [{ code: 'W010' }] });
+    expect(validate({ ...doc, openset_version: '1.99', targets: {} }).valid).toBe(false);
   });
 
   it('accepts extension fields where the schema does', () => {

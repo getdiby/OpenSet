@@ -7,6 +7,7 @@
     { "id": "protein", "per": "body_weight", "goal": { "type": "fixed", "value": 1.8, "unit": "g/kg" } },
     { "id": "carbs", "per": "body_weight", "goal": { "type": "fixed", "value": 5, "unit": "g/kg" } },
     { "id": "sugars", "goal": { "type": "range", "min": 0, "max": 60, "unit": "g" } },
+    { "id": "creatine", "name": { "en": "Creatine", "hr": "Kreatin" }, "goal": { "type": "min", "value": 5, "unit": "g" } },
     { "id": "water", "enabled": false, "goal": { "type": "min", "value": 2500, "unit": "ml" } }
   ],
   "day_types": [

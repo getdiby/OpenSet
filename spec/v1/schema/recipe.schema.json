@@ -57,6 +57,7 @@
     "LibraryRef": {
       "type": "object",
       "description": "The food library the food_id values resolve in",
+      "required": ["id"],
       "properties": {
         "id": { "type": "string" },
         "version": { "type": "string" }

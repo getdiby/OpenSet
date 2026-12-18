@@ -74,6 +74,7 @@
     "LibraryRef": {
       "type": "object",
       "description": "The food library the food_id values point to",
+      "required": ["id"],
       "properties": {
         "id": { "type": "string" },
         "version": { "type": "string" }
@@ -89,7 +90,7 @@
         "id": { "type": "string", "minLength": 1, "description": "Unique within the document (e.g. UUID)" },
         "name": { "$ref": "#/$defs/LocalizedText", "description": "The name of the meal, in the words of the app or the athlete" },
         "meal_type": { "type": "string", "enum": ["breakfast", "lunch", "dinner", "snack"] },
-        "eaten_at": { "type": "string", "format": "date-time", "description": "When it was eaten, with a UTC offset" },
+        "eaten_at": { "type": "string", "format": "date-time", "description": "When it was eaten, with the UTC offset of the athlete at that moment" },
         "meal_id": { "type": "string", "minLength": 1, "description": "The planned meal, in the day type plan_ref names" },
         "recipe_id": { "type": "string", "minLength": 1, "description": "The recipe it was made from. `foods` holds the amounts that were eaten" },
         "foods": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/EatenFood" } },
@@ -127,6 +128,7 @@
             "type": "object",
             "required": ["value", "unit"],
             "properties": {
+              "name": { "$ref": "#/$defs/LocalizedText", "description": "Needed when `targets` has no target with this id" },
               "value": { "type": "number", "minimum": 0 },
               "unit": { "type": "string" }
             },
@@ -210,7 +212,7 @@
           "properties": {
             "type": { "type": "string", "const": "range" },
             "min": { "type": "number", "minimum": 0 },
-            "max": { "type": "number", "minimum": 0 },
+            "max": { "type": "number", "exclusiveMinimum": 0 },
             "unit": { "type": "string", "not": { "const": "g/kg" } }
           },
           "additionalProperties": false

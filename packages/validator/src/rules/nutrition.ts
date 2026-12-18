@@ -17,7 +17,7 @@ import { localizedTextRules } from './exercise-library-document.js';
 /**
  * Validates the nutrition documents: `food_library`, `recipe`, `nutrition_plan` (1.3) and `nutrition_execution` (1.4).
  *
- * Rules: E019–E030, W013–W019. Reused: E006, E016–E018, W011.
+ * Rules: E019–E030, W013–W020. Reused: E006, E016–E018, W011.
  */
 
 const ID_PATTERN = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
@@ -25,6 +25,8 @@ const ID_PATTERN = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
 interface Report {
   errors: ValidationMessage[];
   warnings: ValidationMessage[];
+  /** A minor version after ours can have fields this validator does not know. W010 reports it. */
+  newer: boolean;
 }
 
 function isObject(value: unknown): value is Record<string, any> {
@@ -54,7 +56,7 @@ function rule(r: Report, code: string, path: string, ...args: (string | number)[
 
 /** A misspelt field name is an error here: nothing else would report it. */
 function fieldRules(r: Report, value: unknown, path: string, allowed: string): void {
-  if (!isObject(value)) return;
+  if (r.newer || !isObject(value)) return;
   const known = allowed.split(' ');
   for (const key of Object.keys(value)) {
     if (!known.includes(key)) schema(r, join(path, key), `Unknown field "${key}" — use one of: ${known.join(', ')}`);
@@ -112,7 +114,7 @@ function libraryRefRules(r: Report, value: unknown): void {
     return;
   }
   fieldRules(r, value, 'library', 'id version');
-  stringRule(r, value.id, 'library.id');
+  if (typeof value.id !== 'string') schema(r, 'library', '"library" needs the "id" of a food library');
   stringRule(r, value.version, 'library.version');
 }
 
@@ -467,8 +469,9 @@ function eatenFoodRules(r: Report, food: any, path: string, customUnits: Map<str
     schema(r, path, 'Food is missing required field "nutrients"');
   } else {
     const macros = nutrientRules(r, food.nutrients, `${path}.nutrients`);
-    if (isAmount(food.amount) && food.amount.unit === 'g' && macros > food.amount.value + MACRO_ROUNDING_GRAMS) {
-      rule(r, 'W019', `${path}.nutrients`, macros, food.amount.value);
+    if (isAmount(food.amount) && food.amount.unit === 'g') {
+      const grams = food.amount.value;
+      if (macros > grams + MACRO_ROUNDING_GRAMS * Math.max(1, grams / 100)) rule(r, 'W019', `${path}.nutrients`, macros, grams);
     }
   }
 
@@ -476,12 +479,15 @@ function eatenFoodRules(r: Report, food: any, path: string, customUnits: Map<str
   for (const [id, amount] of Object.entries<any>(isObject(food.custom) ? food.custom : {})) {
     const customPath = `${path}.custom.${id}`;
     if (isNutrient(id)) schema(r, customPath, `"${id}" is a nutrient name — put it in "nutrients"`);
-    fieldRules(r, amount, customPath, 'value unit');
+    fieldRules(r, amount, customPath, 'name value unit');
     if (!isObject(amount) || !isNumber(amount.value) || amount.value < 0 || typeof amount.unit !== 'string') {
       schema(r, customPath, 'A custom amount must have a "value", 0 or above, and a "unit"');
-    } else if (customUnits.has(id) && customUnits.get(id) !== amount.unit) {
-      rule(r, 'E026', customPath, `Custom amount "${id}"`, amount.unit, 'its target', customUnits.get(id)!);
+      continue;
     }
+    if (amount.name !== undefined) nameRules(r, amount.name, customPath, 'Custom amount');
+    const unit = customUnits.get(id);
+    if (unit === undefined && amount.name === undefined) rule(r, 'W020', customPath, id);
+    if (unit !== undefined && unit !== amount.unit) rule(r, 'E026', customPath, `Custom amount "${id}"`, amount.unit, 'its target', unit);
   }
 }
 
@@ -583,5 +589,6 @@ export function nutritionRules(
   warnings: ValidationMessage[],
   foodLibrary: FoodLibrary | null,
 ): void {
-  RULES[doc.type]({ errors, warnings }, doc, foodLibrary);
+  const newer = warnings.some(w => w.code === 'W010');
+  RULES[doc.type]({ errors, warnings, newer }, doc, foodLibrary);
 }

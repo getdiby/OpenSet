@@ -8,7 +8,8 @@
   "targets": [
     { "id": "protein", "goal": { "type": "fixed", "value": 108, "unit": "g" } },
     { "id": "carbs", "goal": { "type": "fixed", "value": 240, "unit": "g" } },
-    { "id": "sugars", "goal": { "type": "range", "min": 0, "max": 60, "unit": "g" } }
+    { "id": "sugars", "goal": { "type": "range", "min": 0, "max": 60, "unit": "g" } },
+    { "id": "creatine", "name": { "en": "Creatine", "hr": "Kreatin" }, "goal": { "type": "min", "value": 5, "unit": "g" } }
   ],
   "library": { "id": "example-foods", "version": "1.0.0" },
   "entries": [
@@ -35,8 +36,8 @@
         }
       ],
       "note": "A bowl of oats with a glass of milk",
-      "media": [{ "url": "https://example.com/breakfast.jpg", "type": "photo" }],
-      "source": { "provider": "photo" }
+      "media": [{ "url": "https://example.com/breakfast.jpg", "type": "photo", "label": "Breakfast" }],
+      "source": { "provider": "photo", "id": "estimate-118" }
     },
     {
       "id": "e2",
@@ -83,6 +84,19 @@
     },
     {
       "id": "e4",
+      "foods": [
+        {
+          "name": "Creatine monohydrate",
+          "nutrients": {},
+          "custom": {
+            "creatine": { "value": 5, "unit": "g" },
+            "caffeine": { "name": "Caffeine", "value": 80, "unit": "mg" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "e5",
       "name": "Dinner at a restaurant",
       "meal_type": "dinner",
       "media": [{ "url": "https://example.com/dinner.jpg", "type": "photo" }]

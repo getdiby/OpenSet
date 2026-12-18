@@ -35,7 +35,7 @@
     },
     "water": {
       "unit": "ml",
-      "description": "Water"
+      "description": "Water that is drunk: plain water, or the water in a drink. The moisture in other food is not counted"
     }
   },
   "energy_kcal_per_g": { "protein": 4, "carbs": 4, "fat": 9 },
