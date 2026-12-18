@@ -1,10 +1,11 @@
 import {themes as prismThemes} from 'prism-react-renderer';
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
+import docSearch from './search';
 
 const config: Config = {
   title: 'OpenSet',
-  tagline: 'An open, sport-agnostic JSON standard for structured training',
+  tagline: 'An open JSON standard for training and nutrition data',
   favicon: 'img/favicon.ico',
 
   headTags: [
@@ -58,6 +59,8 @@ const config: Config = {
     locales: ['en'],
   },
 
+  plugins: [docSearch],
+
   presets: [
     [
       'classic',
@@ -92,12 +95,18 @@ const config: Config = {
     },
     navbar: {
       title: 'OpenSet',
+      logo: {src: 'img/openset-mark.svg', alt: '', width: 38, height: 32},
       items: [
         {
-          type: 'docSidebar',
-          sidebarId: 'specSidebar',
+          to: '/docs/spec/overview',
+          activeBaseRegex: '^/docs/spec/(?!examples)',
           position: 'left',
           label: 'Specification',
+        },
+        {
+          to: '/docs/spec/examples',
+          position: 'left',
+          label: 'Examples',
         },
         {
           type: 'docSidebar',
@@ -112,6 +121,11 @@ const config: Config = {
           label: 'FAQ',
         },
         {
+          type: 'search',
+          position: 'right',
+          className: 'openset-search',
+        },
+        {
           type: 'custom-githubIcon',
           position: 'right',
         },
@@ -124,6 +138,7 @@ const config: Config = {
           title: 'Specification',
           items: [
             {label: 'Overview', to: '/docs/spec/overview'},
+            {label: 'Examples', to: '/docs/spec/examples'},
             {label: 'Dimensions', to: '/docs/spec/set-dimensions'},
             {label: 'FAQ', to: '/docs/faq'},
           ],
@@ -154,11 +169,29 @@ const config: Config = {
           ],
         },
       ],
-      copyright: `Copyright \u00a9 ${new Date().getFullYear()} OpenSet Contributors. Released under the MIT License.<br/><span class="footer__backed-by">Backed by</span> <a href="https://getdiby.com" target="_blank" rel="noopener noreferrer" class="footer__diby-logo" aria-label="Built by Diby"><img src="/img/diby-logo.png" alt="Diby" loading="lazy" /></a>`,
+      copyright: `Copyright \u00a9 ${new Date().getFullYear()} OpenSet Contributors. Released under the MIT License.<br/><span class="footer__backed-by">Backed by</span> <a href="https://getdiby.com" target="_blank" rel="noopener noreferrer" class="footer__diby-logo" aria-label="Built by Diby"><img src="/img/diby-logo.png" alt="Diby" height="24" /></a>`,
     },
     prism: {
-      theme: prismThemes.github,
-      darkTheme: prismThemes.dracula,
+      theme: {
+        plain: {color: '#293238', backgroundColor: '#f7f8f8'},
+        styles: [
+          ...prismThemes.github.styles,
+          {types: ['comment'], style: {color: '#636b71'}},
+          {types: ['string', 'attr-value'], style: {color: '#356410'}},
+          {types: ['property', 'keyword', 'function'], style: {color: '#174e9c'}},
+          {types: ['number', 'boolean', 'constant'], style: {color: '#a3410c'}},
+        ],
+      },
+      darkTheme: {
+        plain: {color: '#e9ebed', backgroundColor: '#1c1e20'},
+        styles: [
+          ...prismThemes.dracula.styles,
+          {types: ['comment'], style: {color: '#a1a7ad'}},
+          {types: ['string', 'attr-value'], style: {color: '#bbf68d'}},
+          {types: ['property', 'keyword', 'function'], style: {color: '#b6d3ff'}},
+          {types: ['number', 'boolean', 'constant'], style: {color: '#ffba88'}},
+        ],
+      },
       additionalLanguages: ['bash', 'json'],
     },
   } satisfies Preset.ThemeConfig,

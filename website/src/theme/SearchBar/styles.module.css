@@ -1,0 +1,132 @@
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px 6px 12px;
+  background: var(--site-hero);
+  border-radius: 8px;
+  border: 1px solid var(--site-border);
+  color: var(--site-muted);
+  font: 400 0.875rem var(--ifm-font-family-base);
+  cursor: pointer;
+}
+
+.trigger:hover {
+  border-color: var(--site-line);
+  color: var(--site-ink);
+}
+
+.trigger svg {
+  font-size: 17px;
+}
+
+.trigger kbd {
+  padding: 2px 6px;
+  margin-left: 32px;
+  color: var(--site-muted);
+  background: var(--ifm-background-color);
+  border: 1px solid var(--site-border);
+  box-shadow: none;
+  border-radius: 4px;
+  font: 500 0.75rem var(--ifm-font-family-base);
+}
+
+.dialog {
+  width: min(94%, 600px);
+  margin: 12vh auto 0;
+  padding: 0;
+  color: var(--site-ink);
+  background: var(--ifm-background-color);
+  border: 1px solid var(--site-border);
+  border-radius: 14px;
+  box-shadow: 0 16px 75px rgba(0, 0, 0, 0.18);
+}
+
+.dialog::backdrop {
+  background: rgba(15, 17, 18, 0.45);
+}
+
+.field {
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--site-border);
+  font-size: 20px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.field input, .field button {
+  background: none;
+  color: inherit;
+  border: none;
+}
+
+.field input {
+  flex: 1;
+  width: 0;
+  font: 1rem var(--ifm-font-family-base);
+  outline: 0;
+}
+
+.field button {
+  display: flex;
+  font-size: inherit;
+  padding: 6px;
+  cursor: pointer;
+}
+
+.dialog p {
+  margin: 12px 24px 24px;
+}
+
+.results {
+  max-height: 55dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+}
+
+.results > div {
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.95rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.results > div:hover {
+  background: var(--site-hero);
+}
+
+.results [aria-selected='true'] {
+  background: var(--site-selected);
+}
+
+.results small {
+  margin-left: auto;
+  text-align: right;
+  color: var(--site-muted);
+}
+
+.results svg {
+  flex-shrink: 0;
+}
+
+@media (max-width: 1080px) {
+  .trigger {
+    background: none;
+    color: var(--site-ink);
+    border: 0;
+    padding: 8px;
+  }
+
+  .trigger svg {
+    font-size: 20px;
+  }
+
+  .trigger span, .trigger kbd {
+    display: none;
+  }
+}
