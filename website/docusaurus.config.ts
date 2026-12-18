@@ -6,13 +6,14 @@ import docSearch from './search';
 const config: Config = {
   title: 'OpenSet',
   tagline: 'An open JSON standard for training and nutrition data',
-  favicon: 'img/favicon.ico',
+  favicon: 'favicon.ico?v=2',
 
   headTags: [
-    { tagName: 'link', attributes: { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/img/favicon-32x32.png' } },
-    { tagName: 'link', attributes: { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/img/favicon-16x16.png' } },
-    { tagName: 'link', attributes: { rel: 'apple-touch-icon', href: '/img/apple-touch-icon.png' } },
-    { tagName: 'link', attributes: { rel: 'manifest', href: '/img/site.webmanifest' } },
+    { tagName: 'link', attributes: { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/img/favicon-32x32.png?v=2' } },
+    { tagName: 'link', attributes: { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/img/favicon-16x16.png?v=2' } },
+    { tagName: 'link', attributes: { rel: 'icon', type: 'image/svg+xml', sizes: 'any', href: '/img/favicon.svg' } },
+    { tagName: 'link', attributes: { rel: 'apple-touch-icon', sizes: '180x180', href: '/img/apple-touch-icon.png?v=2' } },
+    { tagName: 'link', attributes: { rel: 'manifest', href: '/img/site.webmanifest?v=2' } },
     {
       tagName: 'script',
       attributes: { type: 'application/ld+json' },
@@ -21,7 +22,7 @@ const config: Config = {
         '@type': 'Organization',
         name: 'OpenSet',
         url: 'https://openset.dev',
-        logo: 'https://openset.dev/img/openset-og.png',
+        logo: 'https://openset.dev/img/android-chrome-512x512.png?v=2',
         sameAs: ['https://github.com/getdiby/openset'],
       }),
     },
