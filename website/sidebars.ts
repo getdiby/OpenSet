@@ -1,4 +1,5 @@
 import type {SidebarsConfig} from '@docusaurus/plugin-content-docs';
+import {references} from './references';
 
 const sidebars: SidebarsConfig = {
   specSidebar: [
@@ -29,6 +30,11 @@ const sidebars: SidebarsConfig = {
       ],
     },
     'spec/extensions',
+    {
+      type: 'link',
+      label: references.nutrition.label,
+      href: references.nutrition.href,
+    },
     'spec/examples',
     {
       type: 'category',
@@ -42,6 +48,11 @@ const sidebars: SidebarsConfig = {
           label: 'ACSM',
         },
       ],
+    },
+    {
+      type: 'link',
+      label: references.schemas.label,
+      href: references.schemas.href,
     },
   ],
   toolsSidebar: [
