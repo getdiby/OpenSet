@@ -42,6 +42,7 @@ A valid OpenSet document is one of:
 3. **Exercise Library** — A collection of exercise definitions with `type: "exercise_library"`
 4. **Workout Library** — A collection of reusable workout templates with `type: "workout_library"`
 5. **Workout Execution** — Records what was done for a workout instance with `type: "workout_execution"` (schema: [workout-execution](https://openset.dev/schema/v1/workout-execution.schema.json)); see [Workout execution](/docs/spec/workout-execution).
+6. **Nutrition documents** — `food_library`, `recipe`, `nutrition_plan`, and `nutrition_execution`; see [Nutrition](/docs/spec/nutrition).
 
 ## Levels
 

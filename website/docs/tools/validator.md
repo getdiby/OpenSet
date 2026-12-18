@@ -74,6 +74,16 @@ const result = validate(document, {
 });
 ```
 
+For nutrition documents, pass a food library. It enables the checks of a [recipe](/docs/spec/nutrition/recipes) against its foods, and warns about a `food_id` of a [nutrition execution](/docs/spec/nutrition/execution) that is not in it:
+
+```typescript
+const result = validate(recipe, {
+  foodLibrary: myFoodLibrary
+});
+```
+
+The package also exports `resizeRecipe`, see [Resizing a recipe](/docs/spec/nutrition/recipes#resizing-a-recipe).
+
 ## Validation Rules
 
 ### Errors
@@ -95,6 +105,26 @@ const result = validate(document, {
 | E013 | Unknown dimension without a valid namespace prefix |
 | E014 | Unsupported major version |
 | E015 | Extension field has invalid value (must be a ValueObject) |
+| E016 | A text field must be a string, or a map of locale code to string |
+| E017 | A locale map must have at least one entry |
+| E018 | A locale map key must be a BCP 47 tag such as `en` or `pt-BR` |
+
+#### Nutrition
+
+| Code | Description |
+|------|-------------|
+| E019 | A nutrient key or `scales_with` is not a nutrient name |
+| E020 | `schedule` uses a day type the plan does not define |
+| E021 | A custom target has no `name` |
+| E022 | A g/kg goal and `per: "body_weight"` must go together |
+| E023 | A built-in target has its goal in the wrong unit |
+| E024 | Unknown allergen `id`, or `level` is not `contains` or `may_contain` |
+| E025 | `gtin` must be 8, 12, 13 or 14 digits with a valid GS1 check digit |
+| E026 | Units do not match: an ingredient `amount` and its food, `limits` and `amount`, or a `custom` amount and its target |
+| E027 | `food_id` not found in provided food library |
+| E028 | The food of an ingredient with `scales_with` has no known value above 0 for that nutrient (needs a food library) |
+| E029 | A portion is not in the unit of its food |
+| E030 | `protein`, `carbs` and `fat` add up to more than 100 g in 100 g of food (1.5 g of rounding is allowed) |
 
 ### Warnings
 
@@ -110,6 +140,21 @@ const result = validate(document, {
 | W008 | Uneven set counts in non-SEQUENTIAL series |
 | W009 | Extension field detected |
 | W010 | Document minor version newer than validator minor version |
+| W011 | A locale map has no `en` entry |
+| W012 | `progressions`, `regressions` or `variations` name an exercise that is not in the library |
+
+#### Nutrition
+
+| Code | Description |
+|------|-------------|
+| W013 | `gtin` starts with an in-store prefix (02, 20–29) |
+| W014 | `calories` target more than 5% away from what its protein, carbs and fat targets add up to |
+| W015 | Meal shares of a day type do not add up to 1 |
+| W016 | `general_food_id` is not a food in the library |
+| W017 | An entry has a `meal_id`, but `plan_ref` has no `day_type_id` |
+| W018 | `food_id` of a food eaten not found in provided food library |
+| W019 | `protein`, `carbs` and `fat` of a food eaten add up to more than its amount |
+| W020 | A `custom` amount has no `name`, and no target with its id is in `targets` |
 
 ## Version Handling
 
@@ -123,11 +168,16 @@ This ensures forward compatibility: a v1.0 validator can still validate v1.1 doc
 
 ## Supported Document Types
 
-The validator supports all four OpenSet document types:
+The validator supports all OpenSet document types:
 
 - `workout` — Standalone workout documents
 - `program` — Multi-phase training programs
 - `exercise_library` — Exercise definition collections
 - `workout_library` — Reusable workout template collections
+- `workout_execution` — What was done in one workout
+- `food_library` — Food collections
+- `recipe` — Ingredients, steps, and resize rules
+- `nutrition_plan` — Targets, day types, meals, and a weekly schedule
+- `nutrition_execution` — What an athlete ate on one day
 
 For workout library documents, inner workouts are validated using the same rules as standalone workouts. W006 ("Workout has no date") is suppressed for library workouts since they are templates without a scheduled date.

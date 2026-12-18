@@ -1,16 +1,18 @@
 ---
 title: Overview
-description: Philosophy, design goals, and quick example of the OpenSet specification. Sport-agnostic JSON standard for workouts and programs.
+description: Philosophy, design goals, and quick example of the OpenSet specification. Sport-agnostic JSON standard for workouts, programs, and nutrition plans.
 keywords: [OpenSet, specification, workout format, JSON schema, training data]
 ---
 
-# OpenSet Specification v1.0
+# OpenSet Specification v1.4
 
-OpenSet is an open, sport-agnostic JSON standard for representing structured training workouts and programs.
+OpenSet is an open, sport-agnostic JSON standard for representing structured training workouts and programs, and the nutrition that goes with them.
 
 ## Philosophy
 
 OpenSet models **what should be done, how it should feel, and under what constraints**. The core spec is a **prescription format** (workouts and programs). An optional **workout execution** layer (see [Workout execution](/docs/spec/workout-execution)) records what was actually done — set-level actuals, timestamps, and completion state — so you can build audit trails, analytics, and import device data (e.g. FIT) into the same model.
+
+The [nutrition module](/docs/spec/nutrition) works the same way: foods, recipes, and nutrition plans say what to eat, and a nutrition execution records what was eaten.
 
 ## Design Goals
 

@@ -1,6 +1,6 @@
 # OpenSet
 
-> Open, sport-agnostic JSON standard for structured training workouts and programs. Defines workouts, programs, sets, dimensions, execution modes, and exercise libraries as JSON Schema–validated documents.
+> Open, sport-agnostic JSON standard for structured training workouts and programs, and for nutrition plans. Defines workouts, programs, sets, dimensions, execution modes, exercise libraries, foods, recipes, and nutrition plans as JSON Schema–validated documents.
 
 ## Specification
 
@@ -14,6 +14,14 @@
 - [Workout execution](https://openset.dev/docs/spec/workout-execution): Optional execution layer — record what was done (session + set-level actuals, timestamps, completion)
 - [Extensions](https://openset.dev/docs/spec/extensions): Namespaced extension mechanism for custom dimensions and fields
 - [Examples](https://openset.dev/docs/spec/examples): Full workout and program examples in JSON
+
+## Nutrition
+
+- [Nutrition](https://openset.dev/docs/spec/nutrition): Document types of the nutrition module and the list of nutrient names
+- [Food library](https://openset.dev/docs/spec/nutrition/food-library): Foods with nutrients per 100 g or 100 ml, portions, allergens, barcodes
+- [Recipes](https://openset.dev/docs/spec/nutrition/recipes): Ingredients, and the method that resizes a recipe to an athlete's targets
+- [Nutrition plans](https://openset.dev/docs/spec/nutrition/plans): Daily targets, day types, meals, and a weekly schedule
+- [Nutrition execution](https://openset.dev/docs/spec/nutrition/execution): What an athlete ate and drank on one day
 
 ## Tools
 
