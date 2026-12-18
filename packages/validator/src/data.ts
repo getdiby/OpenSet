@@ -87,6 +87,9 @@ export const NUTRIENT_UNITS: Record<string, string> = {
 
 export const ENERGY_KCAL_PER_G: Record<string, number> = { protein: 4, carbs: 4, fat: 9 };
 
+/** E030: 100 g, plus the most that rounding three label values to whole grams can add. */
+export const MAX_MACRO_GRAMS = 101.5;
+
 export const ALLERGEN_IDS = new Set([
   'gluten', 'crustaceans', 'eggs', 'fish', 'peanuts', 'soybeans', 'milk',
   'tree_nuts', 'celery', 'mustard', 'sesame', 'sulphites', 'lupin', 'molluscs',

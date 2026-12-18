@@ -103,6 +103,7 @@ npx openset validate ./my-workout.json --json
 | E027 | `food_id` not in the provided food library |
 | E028 | A marked ingredient's food has no known value above 0 for its nutrient (needs a food library) |
 | E029 | A portion must be in the unit of its food: `grams` for a food per 100 g, `ml` for a food per 100 ml |
+| E030 | `protein`, `carbs` and `fat` add up to more than 100 g in 100 g of food (1.5 g of rounding is allowed) |
 
 ### Warnings (valid but suspicious)
 

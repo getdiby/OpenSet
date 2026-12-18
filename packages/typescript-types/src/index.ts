@@ -574,6 +574,13 @@ export interface FoodAllergen {
 /** A named amount of a food: exactly one of `grams` or `ml`, the unit of the food's `per`. */
 export type FoodPortion = { name: LocalizedText } & ({ grams: number; ml?: never } | { ml: number; grams?: never });
 
+export interface FoodSource {
+  /** The food table or label the values were read from. */
+  provider: string;
+  /** The provider's own id of the food. */
+  id?: string;
+}
+
 export interface Food {
   id: string;
   name: LocalizedText;
@@ -587,6 +594,8 @@ export interface Food {
   per: FixedWithUnitValue<FoodUnit>;
   /** Per 100 g or 100 ml. A missing key means unknown; 0 means zero. */
   nutrients: Partial<Record<NutrientName, number>>;
+  /** Where the nutrient values come from. */
+  source?: FoodSource;
   portions?: FoodPortion[];
   /** No key means not checked. An empty list means checked, none. */
   allergens?: FoodAllergen[];

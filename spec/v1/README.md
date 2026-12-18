@@ -234,7 +234,12 @@ Data that counts carbohydrate with fibre in it (common on US labels) must subtra
 ```
 
 - **`per`** is always 100 g or 100 ml. Nutrients are never stored per portion or per pack.
-- **`nutrients`**: a missing key means unknown. `0` means zero.
+- **`nutrients`**: a missing key means unknown. `0` means zero. In a food per 100 g, `protein`,
+  `carbs` and `fat` cannot add up to more than 100 g. A validator allows 101.5 g, because a label
+  can round each of the three to a whole gram. A food per 100 ml is not checked: 100 ml can weigh
+  more than 100 g, as syrup does.
+- **`source`** says where the nutrient values come from: the `provider`, and the provider's own
+  `id` of the food. It is optional, and it lets an app credit the provider and import again.
 - **`state`** is `raw`, `cooked`, `dry` (before water is added: oats, pasta, powder) or `prepared`
   (made up as the pack says, or ready to eat). It is optional, so an app can show it next to the
   grams. The same food raw and cooked is two foods, because the nutrients per 100 g differ.
@@ -391,7 +396,7 @@ field, nutrients per portion, and targets in percent of energy.
 
 ## Validation
 
-The `@diby/openset-validator` package enforces 27 error rules and 16 warning rules. Errors make a document invalid. Warnings are informational.
+The `@diby/openset-validator` package enforces 28 error rules and 16 warning rules. Errors make a document invalid. Warnings are informational.
 
 See the [validator README](../../packages/validator/README.md) for the full rule reference.
 

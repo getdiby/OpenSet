@@ -70,6 +70,16 @@
           "additionalProperties": false
         },
         "nutrients": { "$ref": "#/$defs/Nutrients" },
+        "source": {
+          "type": "object",
+          "description": "Where the nutrient values come from",
+          "required": ["provider"],
+          "properties": {
+            "provider": { "type": "string", "description": "The food table or label the values were read from, e.g. USDA FoodData Central" },
+            "id": { "type": "string", "description": "The provider's own id of the food (for deduplication and re-import)" }
+          },
+          "additionalProperties": false
+        },
         "portions": {
           "type": "array",
           "description": "Named amounts of the food. Each has exactly one of `grams` or `ml`: the unit of `per`.",

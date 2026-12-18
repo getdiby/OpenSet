@@ -32,6 +32,7 @@ export const MESSAGES: Record<string, MessageTemplate> = {
   E027: { level: 'error', template: 'food_id "{0}" not found in the provided food library' },
   E028: { level: 'error', template: 'Ingredient "{0}" scales with "{1}", but its food has no known value above 0 for that nutrient' },
   E029: { level: 'error', template: 'Portion is in "{0}" but its food is per 100 {1} — use "grams" for a food per 100 g and "ml" for a food per 100 ml' },
+  E030: { level: 'error', template: 'protein, carbs and fat add up to {0} g in 100 g of food' },
 
   // Warnings
   W010: { level: 'warn', template: 'Document version "{0}" is newer than this validator\'s version "{1}" — some features may not be validated' },

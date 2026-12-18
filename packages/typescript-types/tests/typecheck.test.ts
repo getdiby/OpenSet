@@ -6,6 +6,7 @@ import type {
   MediaAnimation,
   FoodLibrary,
   FoodPortion,
+  FoodSource,
   Recipe,
   NutritionPlan,
   Workout,
@@ -173,6 +174,7 @@ const plan: NutritionPlan = {
   note: 'Guidance, not a strict regime.',
 };
 
+const source: FoodSource = { provider: 'USDA FoodData Central', id: '171413' };
 const portions: FoodPortion[] = [{ name: '1 egg', grams: 50 }, { name: '1 glass', ml: 250 }];
 
-export { foods, recipe, plan, portions };
+export { foods, recipe, plan, source, portions };

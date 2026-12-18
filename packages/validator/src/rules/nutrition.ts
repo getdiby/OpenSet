@@ -5,6 +5,7 @@ import {
   ENERGY_KCAL_PER_G,
   FOOD_STATES,
   FOOD_UNITS,
+  MAX_MACRO_GRAMS,
   NUTRIENT_UNITS,
   WEEKDAYS,
 } from '../data.js';
@@ -14,7 +15,7 @@ import { localizedTextRules } from './exercise-library-document.js';
 /**
  * Validates the nutrition documents of 1.3: `food_library`, `recipe` and `nutrition_plan`.
  *
- * Rules: E019–E029, W013–W016. Reused: E006, E016–E018, W011.
+ * Rules: E019–E030, W013–W016. Reused: E006, E016–E018, W011.
  */
 
 const ID_PATTERN = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
@@ -129,6 +130,11 @@ export function foodLibraryRules(doc: any, errors: ValidationMessage[], warnings
         if (!isNutrient(key)) rule(r, 'E019', `${path}.nutrients.${key}`, key);
         else if (!isNumber(value) || value < 0) schema(r, `${path}.nutrients.${key}`, `Nutrient "${key}" must be a number, 0 or above`);
       }
+      if (perOk && food.per.unit === 'g') {
+        const macros = Object.keys(ENERGY_KCAL_PER_G).map(key => food.nutrients[key]).filter(isNumber);
+        const total = Math.round(macros.reduce((sum, value) => sum + value, 0) * 100) / 100;
+        if (total > MAX_MACRO_GRAMS) rule(r, 'E030', `${path}.nutrients`, total);
+      }
     }
 
     for (const [pi, portion] of list(r, food, 'portions', path).entries()) {
@@ -148,6 +154,11 @@ export function foodLibraryRules(doc: any, errors: ValidationMessage[], warnings
       }
     }
 
+    if (food.source !== undefined && (!isObject(food.source) || typeof food.source.provider !== 'string')) {
+      schema(r, `${path}.source`, 'Food "source" must be an object with a "provider"');
+    } else {
+      stringRule(r, food.source?.id, `${path}.source.id`);
+    }
     tagRules(r, food, path);
     stringRule(r, food.brand, `${path}.brand`);
     stringRule(r, food.general_food_id, `${path}.general_food_id`);

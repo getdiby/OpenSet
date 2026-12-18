@@ -218,6 +218,42 @@ describe('E029 — a portion is in the unit of its food', () => {
   });
 });
 
+describe('E030 — macros fit in 100 g of food', () => {
+  const macros = (protein: number, carbs: number, fat: number, extra: any = {}) =>
+    codes(validate(foodLibrary([food({ nutrients: { protein, carbs, fat }, ...extra })])).errors);
+
+  it('accepts 100 g, and 101.5 g from three rounded label values', () => {
+    expect(macros(0, 0, 100)).toEqual([]);
+    expect(macros(33.8, 33.9, 33.8)).toEqual([]);
+  });
+
+  it('E030: errors above that', () => {
+    expect(macros(34, 34, 33.6)).toEqual(['E030']);
+    expect(macros(250, 0, 0)).toEqual(['E030']);
+  });
+
+  it('does not check a food per 100 ml: 100 ml of syrup weighs more than 100 g', () => {
+    expect(macros(0, 115, 0, { per: { type: 'fixed', value: 100, unit: 'ml' } })).toEqual([]);
+  });
+});
+
+describe('food source', () => {
+  it('takes a provider, with or without its id of the food', () => {
+    for (const source of [{ provider: 'Label' }, { provider: 'USDA FoodData Central', id: '171413' }]) {
+      expect(validate(foodLibrary([food({ source })])).errors).toEqual([]);
+    }
+  });
+
+  it('errors without a provider, in the validator and in the schema', () => {
+    const check = new Ajv2020().compile(read('spec/v1/schema/food-library.schema.json'));
+    for (const source of ['USDA', {}, { id: '171413' }, { provider: 1 }, { provider: 'USDA FoodData Central', id: 171413 }]) {
+      const doc = foodLibrary([food({ source })]);
+      expect(codes(validate(doc).errors)).toEqual(['SCHEMA']);
+      expect(check(doc)).toBe(false);
+    }
+  });
+});
+
 describe('E025, W013 — gtin', () => {
   const branded = (gtin: string) => validate(foodLibrary([food({ brand: 'Example Brand', gtin })]));
 

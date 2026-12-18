@@ -40,6 +40,7 @@
         "calories": 884, "fat": 100, "saturated_fat": 13.8, "carbs": 0,
         "sugars": 0, "protein": 0, "salt": 0, "fiber": 0
       },
+      "source": { "provider": "USDA FoodData Central", "id": "171413" },
       "portions": [{ "name": "1 tablespoon", "grams": 14 }],
       "allergens": [],
       "tags": ["fat_source"]
