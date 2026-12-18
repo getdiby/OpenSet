@@ -5,7 +5,7 @@ import { restPrecedenceRules } from './rules/rest-precedence.js';
 import { exerciseLibraryRules } from './rules/exercise-library.js';
 import { workoutLibraryRules } from './rules/workout-library.js';
 import { exerciseLibraryDocumentRules } from './rules/exercise-library-document.js';
-import { foodLibraryRules, nutritionPlanRules, recipeRules } from './rules/nutrition.js';
+import { isNutritionDocument, nutritionRules } from './rules/nutrition.js';
 import { versionRules } from './rules/version.js';
 
 export type { ValidationMessage, ValidationResult };
@@ -15,7 +15,7 @@ export type { ResizeInput, ResizeResult } from './resize.js';
 export interface ValidateOptions {
   /** Optional exercise library to validate exercise_id membership against. */
   library?: ExerciseLibrary;
-  /** Optional food library to resolve a recipe's food_id values against. */
+  /** Optional food library to resolve the food_id values of a recipe or a nutrition execution against. */
   foodLibrary?: FoodLibrary;
 }
 
@@ -62,11 +62,8 @@ export function validate(document: unknown, options?: ValidateOptions): Validati
     return { valid: errors.length === 0, errors, warnings };
   }
 
-  // Nutrition documents (1.3)
-  if (doc.type === 'food_library' || doc.type === 'recipe' || doc.type === 'nutrition_plan') {
-    if (doc.type === 'food_library') foodLibraryRules(doc, errors, warnings);
-    else if (doc.type === 'recipe') recipeRules(doc, errors, warnings, options?.foodLibrary ?? null);
-    else nutritionPlanRules(doc, errors, warnings);
+  if (isNutritionDocument(doc)) {
+    nutritionRules(doc, errors, warnings, options?.foodLibrary ?? null);
     return { valid: errors.length === 0, errors, warnings };
   }
 

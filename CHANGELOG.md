@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-18
+
+### Added
+
+- **`nutrition_execution`** (`nutrition-execution.schema.json`): what an athlete ate and drank on one day. It is to `nutrition_plan` what `workout_execution` is to a workout. Each entry holds the foods eaten with the nutrients for that amount, a note, or a photo. The targets of the day are copied in, with every g/kg goal resolved to grams.
+- `id` on a planned meal, optional, so that an entry can point at it.
+- `meal_types` in `nutrition.json`: `breakfast`, `lunch`, `dinner`, `snack`.
+- Validation path for the new type. Warnings `W017` (`meal_id` without a day type), `W018` (a food eaten that is not in the provided library), `W019` (macros above the amount eaten, the sign of values per 100 g). `E019`, `E021`, `E023` and `E026` cover it too.
+- `@diby/openset-types` exports `NutritionExecution`, `NutritionEntry`, `EatenFood`, `ResolvedTarget`, `MealType`, `NutritionEntrySource` and `Nutrients`.
+- `examples/nutrition-execution.json`, one day on the example plan.
+
+### Changed
+
+- The `id` of a recipe, a plan, a target and a day type is any string that is not empty. 1.3 asked for snake_case, which a UUID is not. A food `id` stays snake_case.
+- In a nutrition document the validator now reports a missing or malformed `openset_version`, and a field it does not know. The JSON Schemas already rejected both.
+
+### Unchanged
+
+- Every training schema, example and rule.
+
+### Published packages
+
+- `@diby/openset-types@1.4.0`
+- `@diby/openset-validator@1.4.0`
+- `@diby/openset-codegen@1.4.0` (version alignment; no codegen change)
+
 ## [1.3.0] - 2026-12-18
 
 ### Added
@@ -30,9 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Published packages
 
-- `@diby/openset-types@1.3.0`
-- `@diby/openset-validator@1.3.0`
-- `@diby/openset-codegen@1.3.0` (version alignment; no codegen change)
+None. 1.3.0 was not published to npm. Its content is in the 1.4.0 packages.
 
 ## [1.2.0] - 2026-09-12
 

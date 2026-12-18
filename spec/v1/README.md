@@ -1,10 +1,10 @@
-# OpenSet Specification v1.3
+# OpenSet Specification v1.4
 
 This document provides a narrative overview of the OpenSet v1.0 specification.
 
 ## Philosophy
 
-OpenSet models **what should be done, how it should feel, and under what constraints**. It is a prescription format, not a logging format. It does not model actual execution timelines, sensor data, or real-time athlete behavior.
+OpenSet models **what should be done, how it should feel, and under what constraints**. It is a prescription format first. Two optional execution documents record what was done: `workout_execution` and `nutrition_execution`. It does not model sensor data or real-time athlete behavior.
 
 ## Document Hierarchy
 
@@ -187,7 +187,7 @@ of its muscles does.
 
 OpenSet is one shared core with two modules. The core is the envelope (`openset_version`, `type`, `x_`
 extensions), the value objects and units in `value-types.json`, localized text, and the validator.
-The training module is everything above. The nutrition module (1.3) adds three document types,
+The training module is everything above. The nutrition module (1.3) has four document types,
 built the same way:
 
 | Type | Schema | Like | Holds |
@@ -195,10 +195,13 @@ built the same way:
 | `food_library` | `food-library.schema.json` | `exercise_library` | Foods: nutrients per 100 g or 100 ml, portions, allergens |
 | `recipe` | `recipe.schema.json` | `workout` | Ingredients (a `food_id` and an amount), steps, and the rules that resize it |
 | `nutrition_plan` | `nutrition-plan.schema.json` | `program` | Targets, and optionally day types, meals and a weekly schedule |
+| `nutrition_execution` (1.4) | `nutrition-execution.schema.json` | `workout_execution` | What an athlete ate and drank on one day |
 
-`spec/v1/schema/nutrition.json` holds the vocabulary: nutrient names, allergen ids, food states.
-An `id` is snake_case and unique inside its pack: a food in its library, a recipe or a plan in the
-collection an app keeps it in.
+`spec/v1/schema/nutrition.json` holds the vocabulary: nutrient names, allergen ids, food states,
+meal types. The `id` of a food is snake_case and unique in its library, as the `id` of an exercise
+is. Every other `id` is any string that is not empty, for example a UUID, and unique where it is
+used: a recipe or a plan in the collection an app keeps it in, a target in its list, a day type in
+its plan, a meal in its day type.
 
 ### Nutrient names
 
@@ -295,7 +298,7 @@ targets. Day types, meals and recipes are optional depth on the same document ty
 
 ```json
 {
-  "openset_version": "1.3",
+  "openset_version": "1.4",
   "type": "nutrition_plan",
   "id": "endurance_base",
   "name": "Endurance base",
@@ -311,9 +314,9 @@ targets. Day types, meals and recipes are optional depth on the same document ty
         { "id": "carbs", "per": "body_weight", "goal": { "type": "fixed", "value": 4, "unit": "g/kg" } }
       ],
       "meals": [
-        { "name": "Breakfast", "share": 0.26 },
-        { "name": "Lunch", "share": 0.47, "options": [{ "recipe_id": "chicken_rice_bowl" }] },
-        { "name": "Dinner", "share": 0.27 }
+        { "id": "breakfast", "name": "Breakfast", "share": 0.26 },
+        { "id": "lunch", "name": "Lunch", "share": 0.47, "options": [{ "recipe_id": "chicken_rice_bowl" }] },
+        { "id": "dinner", "name": "Dinner", "share": 0.27 }
       ] }
   ],
   "schedule": { "mon": "rest" }
@@ -326,8 +329,8 @@ targets. Day types, meals and recipes are optional depth on the same document ty
   Any other `id` is a custom target: it needs a `name`, and its unit is free.
 - `goal` is a `fixed`, `range` or `min` value object. "At most" is a `range` with `min` 0. `max` is
   not used: in OpenSet it means maximum effort. There are no targets in percent of energy.
-- A nutrient in g can have its goal in `g/kg`. Such a target names its base with `per`. Version
-  1.3 has one base, `body_weight`: grams per kg of body weight. How an app stores body weights by
+- A nutrient in g can have its goal in `g/kg`. Such a target names its base with `per`. There is
+  one base, `body_weight`: grams per kg of body weight. How an app stores body weights by
   date is outside the spec.
 - `enabled: false` switches a target off and keeps it. The default is `true`.
 
@@ -344,7 +347,8 @@ can choose a day's day type another way, for example from the training planned f
 
 **Meals.** A meal has one `share`, above 0 and at most 1. It is the meal's part of every target
 of the day. The shares of a day type should add up to 1, to two decimal places; if not, a warning.
-`options` lists the recipes the meal can be made of, each by `recipe_id`.
+`options` lists the recipes the meal can be made of, each by `recipe_id`. The optional `id` (1.4)
+lets a nutrition execution point at the meal.
 
 **Note.** `note` is free text, the same field as on a workout.
 
@@ -389,14 +393,76 @@ rice is 400 g. At 80 kg the same rule gives 533.3 g, rounded to 530 g.
 edge cases. `@diby/openset-validator` exports `resizeRecipe`, the reference implementation that
 the vectors run against.
 
-### Not in 1.3
+### Nutrition executions
 
-What an athlete ate (a nutrition execution document), body weights by date, sodium, kJ as a stored
-field, nutrients per portion, and targets in percent of energy.
+A `nutrition_execution` (1.4) is what one athlete ate and drank on one day. It is a snapshot:
+names, nutrients and targets are copied in when they are logged. A later change to a food, a recipe
+or a plan does not change the day.
+
+```json
+{
+  "openset_version": "1.4",
+  "type": "nutrition_execution",
+  "execution_id": "0b7c2f3e-5a1d-4c8e-9f60-2d4b6a8c0e12",
+  "date": "2026-12-14",
+  "plan_ref": { "plan_id": "endurance_base", "day_type_id": "rest" },
+  "body_weight": { "type": "fixed", "value": 60, "unit": "kg" },
+  "targets": [
+    { "id": "carbs", "goal": { "type": "fixed", "value": 240, "unit": "g" } },
+    { "id": "creatine", "name": "Creatine", "goal": { "type": "min", "value": 5, "unit": "g" } }
+  ],
+  "library": { "id": "example-foods", "version": "1.0.0" },
+  "entries": [
+    { "id": "e1", "meal_type": "lunch", "meal_id": "lunch", "recipe_id": "chicken_rice_bowl",
+      "eaten_at": "2026-12-14T12:40:00+01:00",
+      "foods": [
+        { "food_id": "rice_white_cooked", "name": "White rice, cooked",
+          "amount": { "type": "fixed", "value": 400, "unit": "g" },
+          "nutrients": { "calories": 520, "carbs": 112.8, "protein": 10.8, "fat": 1.2 } }
+      ] },
+    { "id": "e2", "foods": [{ "nutrients": { "water": 500 } }] },
+    { "id": "e3", "foods": [{ "nutrients": {}, "custom": { "creatine": { "value": 5, "unit": "g" } } }] },
+    { "id": "e4", "meal_type": "dinner", "media": [{ "url": "https://example.com/dinner.jpg", "type": "photo" }] }
+  ]
+}
+```
+
+**The day.** `date` is the athlete's local day. Every entry belongs to that day, also one eaten
+after midnight: `eaten_at` does not move it. `plan_ref` names the plan and the day type the day
+followed. `targets` are the targets that applied, without those switched off. They are resolved:
+a g/kg goal is already in g, and `body_weight` is the weight that was used.
+
+**Entries.** An entry is one thing logged: a meal, a drink, a supplement, or a number typed in.
+
+- It has `foods`, a `note` or `media`, or more than one of them. A photo of a meal nobody has
+  measured yet is an entry with `media` and no `foods`.
+- `meal_type` is `breakfast`, `lunch`, `dinner` or `snack`. Any other meal has a `name` and no
+  `meal_type`. An entry can have both.
+- `eaten_at` is a date and time with a UTC offset.
+- `meal_id` is a meal of the day type that `plan_ref` names. `recipe_id` is the recipe it was made
+  from. `foods` holds the amounts eaten, not the amounts planned.
+- `source` says where the entry came from: the `provider`, and the provider's own `id` of it. It
+  lets an app import again without a duplicate.
+
+**Foods eaten.** `nutrients` uses the nutrient names above. The values are totals for the amount
+eaten, not values per 100 g. A missing key means unknown, `0` means zero, and `{}` means nothing is
+known. `amount` is the edible weight or volume, and `food_id` the library food it was logged from.
+All three of `food_id`, `name` and `amount` are optional: 500 ml of water typed in is
+`{ "nutrients": { "water": 500 } }`. `custom` holds amounts that count toward custom targets, by
+target `id`, in the unit of the target. `estimated: true` marks a guess, for example from a photo.
+
+**Totals.** The total of a day is the sum over all foods in all entries. It is not stored. The
+calories of a food are its own value: a reader does not compute them from the macros. An app that
+logs protein, carbs and fat and wants the energy to count writes `calories` too.
+
+### Not in the nutrition module
+
+Body weights by date, sodium, kJ as a stored field, nutrients per portion, and targets in percent
+of energy.
 
 ## Validation
 
-The `@diby/openset-validator` package enforces 28 error rules and 16 warning rules. Errors make a document invalid. Warnings are informational.
+The `@diby/openset-validator` package enforces 28 error rules and 19 warning rules. Errors make a document invalid. Warnings are informational.
 
 See the [validator README](../../packages/validator/README.md) for the full rule reference.
 
@@ -425,6 +491,7 @@ OpenSet can represent the same prescription intent as other workout and prescrip
 | 1.1 | `media` on prescription documents |
 | 1.2 | `media.animations[]`; `name` / `description` / `aliases` accept a locale map; recommended muscle vocabulary |
 | 1.3 | The nutrition module: `food_library`, `recipe` and `nutrition_plan` documents; units `g`, `ml`, `g/kg`; the recipe resize method |
+| 1.4 | `nutrition_execution`: what an athlete ate on one day; `id` on a planned meal; any string as the `id` of a recipe, plan, target or day type |
 
 A validator accepts any minor version it knows and warns on one newer than itself, so a 1.0 document
-keeps validating under a 1.3 validator, unchanged.
+keeps validating under a 1.4 validator, unchanged.

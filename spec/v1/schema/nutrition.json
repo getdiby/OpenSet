@@ -58,5 +58,6 @@
   "allergen_levels": ["contains", "may_contain"],
   "food_states": ["raw", "cooked", "dry", "prepared"],
   "target_bases": ["body_weight"],
+  "meal_types": ["breakfast", "lunch", "dinner", "snack"],
   "weekdays": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 }

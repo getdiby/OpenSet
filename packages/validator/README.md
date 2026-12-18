@@ -92,14 +92,14 @@ npx openset validate ./my-workout.json --json
 | E013 | Unknown dimension without valid namespace prefix |
 | E014 | Unsupported major `openset_version` |
 | E015 | Extension field has invalid value shape (must be a valid ValueObject) |
-| E019 | Nutrient keys of a food and `scales_with` must be nutrient names |
+| E019 | Nutrient keys of a food, of a food eaten, and `scales_with` must be nutrient names |
 | E020 | `schedule` must use day types the plan defines |
 | E021 | A custom target (its `id` is not a nutrient name) must have a `name` |
 | E022 | A g/kg goal and `per: "body_weight"` go together |
 | E023 | A built-in target must have its goal in the unit of its nutrient |
 | E024 | Allergen `id` must be one of the 14 groups, `level` must be `contains` or `may_contain` |
 | E025 | `gtin` must be 8, 12, 13 or 14 digits with a valid GS1 check digit |
-| E026 | Ingredient `amount` must be in the unit of the food's `per`, and `limits` in the unit of `amount` |
+| E026 | Ingredient `amount` must be in the unit of the food's `per`, `limits` in the unit of `amount`, and a `custom` amount in the unit of its target |
 | E027 | `food_id` not in the provided food library |
 | E028 | A marked ingredient's food has no known value above 0 for its nutrient (needs a food library) |
 | E029 | A portion must be in the unit of its food: `grams` for a food per 100 g, `ml` for a food per 100 ml |
@@ -123,6 +123,9 @@ npx openset validate ./my-workout.json --json
 | W014 | `calories` target more than 5% away from what its protein, carbs and fat targets add up to |
 | W015 | Meal shares of a day type do not add up to 1 |
 | W016 | `general_food_id` is not a food in the library |
+| W017 | An entry has a `meal_id`, but `plan_ref` has no `day_type_id` to find the meal in |
+| W018 | A food eaten has a `food_id` that is not in the provided food library |
+| W019 | `protein`, `carbs` and `fat` of a food eaten add up to more than its amount in g (1.5 g of rounding is allowed) |
 
 ## License
 

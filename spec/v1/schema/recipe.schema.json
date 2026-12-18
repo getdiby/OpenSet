@@ -8,11 +8,7 @@
   "properties": {
     "openset_version": { "type": "string", "pattern": "^1\\.[0-9]+$", "description": "OpenSet spec version" },
     "type": { "type": "string", "const": "recipe" },
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$",
-      "description": "Unique snake_case identifier within its pack"
-    },
+    "id": { "type": "string", "minLength": 1, "description": "Unique within the collection an app keeps the recipe in" },
     "name": { "$ref": "#/$defs/LocalizedText" },
     "library": { "$ref": "#/$defs/LibraryRef" },
     "servings": {

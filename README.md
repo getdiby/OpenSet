@@ -19,7 +19,7 @@ OpenSet is one shared core with two modules.
 | --- | --- | --- |
 | **Core** | The envelope (`openset_version`, `type`, `x_` extensions), value objects and units, localized text | `value-types.json`, `dimensions.json` |
 | **Training** | Workouts, programs, exercise and workout libraries, workout executions | `openset.schema.json`, `exercise-library.schema.json`, `workout-library.schema.json`, `workout-execution.schema.json` |
-| **Nutrition** (1.3) | Food libraries, recipes, nutrition plans | `food-library.schema.json`, `recipe.schema.json`, `nutrition-plan.schema.json`, `nutrition.json` |
+| **Nutrition** | Food libraries, recipes, nutrition plans (1.3), nutrition executions (1.4) | `food-library.schema.json`, `recipe.schema.json`, `nutrition-plan.schema.json`, `nutrition-execution.schema.json`, `nutrition.json` |
 
 Both modules share one validator and one types package. The [specification](./spec/v1/README.md) describes each module.
 

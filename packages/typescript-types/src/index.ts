@@ -562,6 +562,7 @@ export type AllergenId =
   | 'molluscs';
 
 export type AllergenLevel = 'contains' | 'may_contain';
+export type Nutrients = Partial<Record<NutrientName, number>>;
 export type FoodUnit = 'g' | 'ml';
 export type FoodState = 'raw' | 'cooked' | 'dry' | 'prepared';
 export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
@@ -593,7 +594,7 @@ export interface Food {
   /** Always 100 g or 100 ml. */
   per: FixedWithUnitValue<FoodUnit>;
   /** Per 100 g or 100 ml. A missing key means unknown; 0 means zero. */
-  nutrients: Partial<Record<NutrientName, number>>;
+  nutrients: Nutrients;
   /** Where the nutrient values come from. */
   source?: FoodSource;
   portions?: FoodPortion[];
@@ -657,6 +658,8 @@ export interface MealOption {
 }
 
 export interface Meal {
+  /** Unique within the day type. */
+  id?: string;
   name: LocalizedText;
   /** The part of every day target this meal carries, above 0 and at most 1. */
   share: number;
@@ -681,6 +684,64 @@ export interface NutritionPlan {
   /** Weekday to day type id. A day that is not listed uses the top-level targets. */
   schedule?: Partial<Record<Weekday, string>>;
   note?: string;
+  x_extensions?: string[];
+}
+
+// === Nutrition execution (1.4): what an athlete ate on one day ===
+
+export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+
+/** A target of the day as it applied: the goal is an amount, never g/kg. */
+export type ResolvedTarget = Pick<NutritionTarget, 'id' | 'name' | 'goal'>;
+
+export interface EatenFood {
+  /** The library food it was logged from. */
+  food_id?: string;
+  name?: LocalizedText;
+  /** The edible amount that was eaten. */
+  amount?: FixedWithUnitValue<FoodUnit>;
+  /** Totals for the amount that was eaten, not per 100 g. A missing key means unknown. */
+  nutrients: Nutrients;
+  /** Amounts that count toward custom targets, keyed by target id. */
+  custom?: Record<string, { value: number; unit: string }>;
+  /** True when the amount or the nutrients are a guess. Default false. */
+  estimated?: boolean;
+}
+
+export interface NutritionEntrySource {
+  /** For example manual, photo, label or apple_health. */
+  provider: string;
+  id?: string;
+}
+
+/** One thing logged. It has `foods`, a `note` or `media`. */
+export interface NutritionEntry {
+  id: string;
+  name?: LocalizedText;
+  meal_type?: MealType;
+  /** Date and time with a UTC offset. */
+  eaten_at?: string;
+  /** The planned meal, in the day type `plan_ref` names. */
+  meal_id?: string;
+  recipe_id?: string;
+  foods?: EatenFood[];
+  note?: string;
+  media?: MediaItem[];
+  source?: NutritionEntrySource;
+}
+
+export interface NutritionExecution {
+  openset_version: string;
+  type: 'nutrition_execution';
+  execution_id: string;
+  /** The athlete's local day, as YYYY-MM-DD. */
+  date: string;
+  plan_ref?: { plan_id: string; day_type_id?: string };
+  /** The body weight that resolved the g/kg targets of the day. */
+  body_weight?: FixedWithUnitValue<'kg'>;
+  targets?: ResolvedTarget[];
+  library?: LibraryRef;
+  entries: NutritionEntry[];
   x_extensions?: string[];
 }
 

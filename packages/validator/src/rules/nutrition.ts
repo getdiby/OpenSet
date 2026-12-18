@@ -5,7 +5,9 @@ import {
   ENERGY_KCAL_PER_G,
   FOOD_STATES,
   FOOD_UNITS,
-  MAX_MACRO_GRAMS,
+  isExtensionField,
+  MACRO_ROUNDING_GRAMS,
+  MEAL_TYPES,
   NUTRIENT_UNITS,
   WEEKDAYS,
 } from '../data.js';
@@ -13,9 +15,9 @@ import { formatMessage, MESSAGES } from '../messages.js';
 import { localizedTextRules } from './exercise-library-document.js';
 
 /**
- * Validates the nutrition documents of 1.3: `food_library`, `recipe` and `nutrition_plan`.
+ * Validates the nutrition documents: `food_library`, `recipe`, `nutrition_plan` (1.3) and `nutrition_execution` (1.4).
  *
- * Rules: E019–E030, W013–W016. Reused: E006, E016–E018, W011.
+ * Rules: E019–E030, W013–W019. Reused: E006, E016–E018, W011.
  */
 
 const ID_PATTERN = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
@@ -50,6 +52,27 @@ function rule(r: Report, code: string, path: string, ...args: (string | number)[
   (level === 'error' ? r.errors : r.warnings).push({ code, level, path, message: formatMessage(code, ...args) });
 }
 
+/** A misspelt field name is an error here: nothing else would report it. */
+function fieldRules(r: Report, value: unknown, path: string, allowed: string): void {
+  if (!isObject(value)) return;
+  const known = allowed.split(' ');
+  for (const key of Object.keys(value)) {
+    if (!known.includes(key)) schema(r, join(path, key), `Unknown field "${key}" — use one of: ${known.join(', ')}`);
+  }
+}
+
+function documentRules(r: Report, doc: Record<string, any>, allowed: string): void {
+  if (typeof doc.openset_version !== 'string' || !/^1\.[0-9]+$/.test(doc.openset_version)) {
+    schema(r, 'openset_version', 'Document needs an "openset_version" such as "1.4"');
+  }
+  const extensible = allowed.endsWith(' x_extensions');
+  const own = Object.fromEntries(Object.entries(doc).filter(([key]) => !(extensible && isExtensionField(key))));
+  fieldRules(r, own, '', `openset_version type ${allowed}`);
+  if (extensible && doc.x_extensions !== undefined && !(Array.isArray(doc.x_extensions) && doc.x_extensions.every((x: unknown) => typeof x === 'string'))) {
+    schema(r, 'x_extensions', '"x_extensions" must be an array of strings');
+  }
+}
+
 /** The items of an optional list field. A value that is not a list is an error, never an empty list. */
 function list(r: Report, parent: Record<string, any>, field: string, path: string): any[] {
   const value = parent[field];
@@ -78,9 +101,34 @@ function idRules(r: Report, value: unknown, path: string, what: string, seen?: S
     schema(r, path, `${what} is missing required field "id"`);
     return;
   }
-  if (!ID_PATTERN.test(value)) schema(r, join(path, 'id'), `${what} id "${value}" is not snake_case`);
   if (seen?.has(value)) schema(r, join(path, 'id'), `Duplicate ${what.toLowerCase()} id "${value}"`);
   seen?.add(value);
+}
+
+function libraryRefRules(r: Report, value: unknown): void {
+  if (value === undefined) return;
+  if (!isObject(value)) {
+    schema(r, 'library', '"library" must be an object with "id" and "version"');
+    return;
+  }
+  fieldRules(r, value, 'library', 'id version');
+  stringRule(r, value.id, 'library.id');
+  stringRule(r, value.version, 'library.version');
+}
+
+/** An amount of food: a fixed value above 0 in g or ml. */
+function isAmount(value: unknown): value is { value: number; unit: string } {
+  return isObject(value) && value.type === 'fixed' && isNumber(value.value) && value.value > 0 && FOOD_UNITS.has(value.unit);
+}
+
+/** Checks a map of nutrients, and returns the grams of protein, carbs and fat in it. */
+function nutrientRules(r: Report, nutrients: Record<string, any>, path: string): number {
+  for (const [key, value] of Object.entries(nutrients)) {
+    if (!isNutrient(key)) rule(r, 'E019', `${path}.${key}`, key);
+    else if (!isNumber(value) || value < 0) schema(r, `${path}.${key}`, `Nutrient "${key}" must be a number, 0 or above`);
+  }
+  const macros = Object.keys(ENERGY_KCAL_PER_G).map(key => nutrients[key]).filter(isNumber);
+  return Math.round(macros.reduce((sum, value) => sum + value, 0) * 100) / 100;
 }
 
 /** 8, 12, 13 or 14 digits, the last one a GS1 mod-10 check digit. */
@@ -94,9 +142,8 @@ export function isValidGtin(gtin: unknown): gtin is string {
 
 // === food_library ===
 
-export function foodLibraryRules(doc: any, errors: ValidationMessage[], warnings: ValidationMessage[]): void {
-  const r = { errors, warnings };
-
+function foodLibraryRules(r: Report, doc: any): void {
+  documentRules(r, doc, 'id name version provider license foods');
   for (const field of ['id', 'version', 'provider', 'license']) {
     if (typeof doc[field] !== 'string') schema(r, '', `food_library is missing required field "${field}"`);
   }
@@ -114,10 +161,15 @@ export function foodLibraryRules(doc: any, errors: ValidationMessage[], warnings
       schema(r, path, 'Food must be an object');
       continue;
     }
+    fieldRules(r, food, path, 'id name brand general_food_id gtin state per nutrients source portions allergens tags');
     idRules(r, food.id, path, 'Food', ids);
+    if (typeof food.id === 'string' && food.id !== '' && !ID_PATTERN.test(food.id)) {
+      schema(r, `${path}.id`, `Food id "${food.id}" is not snake_case`);
+    }
     nameRules(r, food.name, path, 'Food');
 
     const perOk = isObject(food.per) && food.per.type === 'fixed' && food.per.value === 100 && FOOD_UNITS.has(food.per.unit);
+    fieldRules(r, food.per, `${path}.per`, 'type value unit');
     if (!perOk) schema(r, `${path}.per`, 'Food "per" must be a fixed value of 100 in g or ml');
     if (food.state !== undefined && !FOOD_STATES.has(food.state)) {
       schema(r, `${path}.state`, `Food "state" must be one of: raw, cooked, dry, prepared — got "${food.state}"`);
@@ -126,19 +178,13 @@ export function foodLibraryRules(doc: any, errors: ValidationMessage[], warnings
     if (!isObject(food.nutrients)) {
       schema(r, path, 'Food is missing required field "nutrients"');
     } else {
-      for (const [key, value] of Object.entries(food.nutrients)) {
-        if (!isNutrient(key)) rule(r, 'E019', `${path}.nutrients.${key}`, key);
-        else if (!isNumber(value) || value < 0) schema(r, `${path}.nutrients.${key}`, `Nutrient "${key}" must be a number, 0 or above`);
-      }
-      if (perOk && food.per.unit === 'g') {
-        const macros = Object.keys(ENERGY_KCAL_PER_G).map(key => food.nutrients[key]).filter(isNumber);
-        const total = Math.round(macros.reduce((sum, value) => sum + value, 0) * 100) / 100;
-        if (total > MAX_MACRO_GRAMS) rule(r, 'E030', `${path}.nutrients`, total);
-      }
+      const macros = nutrientRules(r, food.nutrients, `${path}.nutrients`);
+      if (perOk && food.per.unit === 'g' && macros > 100 + MACRO_ROUNDING_GRAMS) rule(r, 'E030', `${path}.nutrients`, macros);
     }
 
     for (const [pi, portion] of list(r, food, 'portions', path).entries()) {
       const portionPath = `${path}.portions[${pi}]`;
+      fieldRules(r, portion, portionPath, 'name grams ml');
       nameRules(r, portion?.name, portionPath, 'Portion');
       const units = ['grams', 'ml'].filter(unit => portion?.[unit] !== undefined);
       if (units.length !== 1 || !isNumber(portion[units[0]]) || portion[units[0]] <= 0) {
@@ -149,11 +195,13 @@ export function foodLibraryRules(doc: any, errors: ValidationMessage[], warnings
     }
 
     for (const [ai, allergen] of list(r, food, 'allergens', path).entries()) {
+      fieldRules(r, allergen, `${path}.allergens[${ai}]`, 'id level');
       if (!ALLERGEN_IDS.has(allergen?.id) || !ALLERGEN_LEVELS.has(allergen?.level)) {
         rule(r, 'E024', `${path}.allergens[${ai}]`, String(allergen?.id), String(allergen?.level));
       }
     }
 
+    fieldRules(r, food.source, `${path}.source`, 'provider id');
     if (food.source !== undefined && (!isObject(food.source) || typeof food.source.provider !== 'string')) {
       schema(r, `${path}.source`, 'Food "source" must be an object with a "provider"');
     } else {
@@ -182,30 +230,20 @@ export function foodLibraryRules(doc: any, errors: ValidationMessage[], warnings
 
 // === recipe ===
 
-export function recipeRules(
-  doc: any,
-  errors: ValidationMessage[],
-  warnings: ValidationMessage[],
-  foodLibrary: FoodLibrary | null,
-): void {
-  const r = { errors, warnings };
+function recipeRules(r: Report, doc: any, foodLibrary: FoodLibrary | null): void {
   const foods = foodLibrary ? new Map<string, Food>(foodLibrary.foods.map(food => [food.id, food])) : null;
 
+  documentRules(r, doc, 'id name library servings ingredients steps tags x_extensions');
   idRules(r, doc.id, '', 'Recipe');
   nameRules(r, doc.name, '', 'Recipe');
   if (!Number.isInteger(doc.servings) || doc.servings < 1) {
     schema(r, 'servings', 'Recipe "servings" must be a whole number, 1 or above');
   }
   for (const [i, step] of list(r, doc, 'steps', '').entries()) {
-    localizedTextRules(step, `steps[${i}]`, 'steps', false, errors, warnings);
+    localizedTextRules(step, `steps[${i}]`, 'steps', false, r.errors, r.warnings);
   }
   tagRules(r, doc, '');
-  if (isObject(doc.library)) {
-    stringRule(r, doc.library.id, 'library.id');
-    stringRule(r, doc.library.version, 'library.version');
-  } else if (doc.library !== undefined) {
-    schema(r, 'library', 'Recipe "library" must be an object with "id" and "version"');
-  }
+  libraryRefRules(r, doc.library);
 
   if (!Array.isArray(doc.ingredients) || doc.ingredients.length === 0) {
     schema(r, 'ingredients', 'recipe must have a non-empty "ingredients" array');
@@ -219,8 +257,12 @@ export function recipeRules(
       continue;
     }
 
+    fieldRules(r, ing, path, 'food_id amount scales_with limits step');
+    fieldRules(r, ing.amount, `${path}.amount`, 'type value unit');
+    fieldRules(r, ing.limits, `${path}.limits`, 'type min max unit');
+
     const amount = ing.amount;
-    const amountOk = isObject(amount) && amount.type === 'fixed' && isNumber(amount.value) && amount.value > 0 && FOOD_UNITS.has(amount.unit);
+    const amountOk = isAmount(amount);
     if (!amountOk) schema(r, `${path}.amount`, 'Ingredient "amount" must be a fixed value above 0 in g or ml');
 
     if (ing.scales_with !== undefined && !isNutrient(ing.scales_with)) {
@@ -258,7 +300,8 @@ export function recipeRules(
 
 // === nutrition_plan ===
 
-function targetRules(r: Report, targets: any[], path: string): void {
+/** `resolved`: the targets of a nutrition execution, where a g/kg goal is already in g. */
+function targetRules(r: Report, targets: any[], path: string, resolved = false): void {
   const ids = new Set<string>();
 
   for (const [i, target] of targets.entries()) {
@@ -267,6 +310,7 @@ function targetRules(r: Report, targets: any[], path: string): void {
       schema(r, targetPath, 'Target must be an object');
       continue;
     }
+    fieldRules(r, target, targetPath, resolved ? 'id name goal' : 'id name goal per enabled');
     idRules(r, target.id, targetPath, 'Target', ids);
     const id = String(target.id);
     const nutrientUnit = isNutrient(target.id) ? NUTRIENT_UNITS[target.id] : undefined;
@@ -279,6 +323,7 @@ function targetRules(r: Report, targets: any[], path: string): void {
     }
 
     const goal = target.goal;
+    fieldRules(r, goal, `${targetPath}.goal`, goal?.type === 'range' ? 'type min max unit' : 'type value unit');
     const numbers = goal?.type === 'range' ? [goal.min, goal.max] : [goal?.value];
     const goalOk = isObject(goal)
       && ['fixed', 'range', 'min'].includes(goal.type)
@@ -290,11 +335,13 @@ function targetRules(r: Report, targets: any[], path: string): void {
     }
     if (goal.type === 'range' && goal.min >= goal.max) rule(r, 'E006', `${targetPath}.goal`, goal.min, goal.max);
 
-    if ((goal.unit === 'g/kg') !== (target.per === 'body_weight') || (target.per !== undefined && target.per !== 'body_weight')) {
+    if (resolved) {
+      if (goal.unit === 'g/kg' && !nutrientUnit) schema(r, `${targetPath}.goal`, 'Target "goal" must be resolved: an amount, not g/kg');
+    } else if ((goal.unit === 'g/kg') !== (target.per === 'body_weight') || (target.per !== undefined && target.per !== 'body_weight')) {
       rule(r, 'E022', targetPath, id);
     }
-    if (nutrientUnit === 'g' && goal.unit !== 'g' && goal.unit !== 'g/kg') {
-      rule(r, 'E023', `${targetPath}.goal`, id, goal.unit, '"g" or "g/kg"');
+    if (nutrientUnit === 'g' && goal.unit !== 'g' && (resolved || goal.unit !== 'g/kg')) {
+      rule(r, 'E023', `${targetPath}.goal`, id, goal.unit, resolved ? '"g"' : '"g" or "g/kg"');
     } else if (nutrientUnit && nutrientUnit !== 'g' && goal.unit !== nutrientUnit) {
       rule(r, 'E023', `${targetPath}.goal`, id, goal.unit, `"${nutrientUnit}"`);
     }
@@ -319,9 +366,8 @@ function caloriesRule(r: Report, targets: any[], path: string): void {
   if (Math.abs(calories - computed) > calories * 0.05) rule(r, 'W014', path, calories, computed);
 }
 
-export function nutritionPlanRules(doc: any, errors: ValidationMessage[], warnings: ValidationMessage[]): void {
-  const r = { errors, warnings };
-
+function nutritionPlanRules(r: Report, doc: any): void {
+  documentRules(r, doc, 'id name targets day_types schedule note x_extensions');
   idRules(r, doc.id, '', 'Plan');
   nameRules(r, doc.name, '', 'Plan');
 
@@ -338,6 +384,7 @@ export function nutritionPlanRules(doc: any, errors: ValidationMessage[], warnin
       schema(r, path, 'Day type must be an object');
       continue;
     }
+    fieldRules(r, dayType, path, 'id name targets meals');
     idRules(r, dayType.id, path, 'Day type', dayTypeIds);
     nameRules(r, dayType.name, path, 'Day type');
 
@@ -349,9 +396,12 @@ export function nutritionPlanRules(doc: any, errors: ValidationMessage[], warnin
     }
 
     const meals = list(r, dayType, 'meals', path);
+    const mealIds = new Set<string>();
     let shares = 0;
     for (const [mi, meal] of meals.entries()) {
       const mealPath = `${path}.meals[${mi}]`;
+      fieldRules(r, meal, mealPath, 'id name share options');
+      if (meal?.id !== undefined) idRules(r, meal.id, mealPath, 'Meal', mealIds);
       nameRules(r, meal?.name, mealPath, 'Meal');
       if (!isNumber(meal?.share) || meal.share <= 0 || meal.share > 1) {
         schema(r, mealPath, 'Meal "share" must be a number above 0 and at most 1');
@@ -359,6 +409,7 @@ export function nutritionPlanRules(doc: any, errors: ValidationMessage[], warnin
         shares += meal.share;
       }
       for (const [oi, option] of list(r, meal ?? {}, 'options', mealPath).entries()) {
+        fieldRules(r, option, `${mealPath}.options[${oi}]`, 'recipe_id');
         if (typeof option?.recipe_id !== 'string' || option.recipe_id === '') {
           schema(r, `${mealPath}.options[${oi}]`, 'Meal option is missing required field "recipe_id"');
         }
@@ -375,4 +426,162 @@ export function nutritionPlanRules(doc: any, errors: ValidationMessage[], warnin
     if (!WEEKDAYS.has(day)) schema(r, `schedule.${day}`, `"${day}" is not a weekday — use mon, tue, wed, thu, fri, sat or sun`);
     else if (!dayTypeIds.has(dayTypeId as string)) rule(r, 'E020', `schedule.${day}`, day, String(dayTypeId));
   }
+}
+
+// === nutrition_execution ===
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DATE_TIME = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d+)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$/i;
+
+function isDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !DATE.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
+
+/** An optional reference to something else: a string that is not empty. */
+function refRule(r: Report, value: unknown, path: string): void {
+  if (value !== undefined && (typeof value !== 'string' || value === '')) {
+    schema(r, path, `"${path.split('.').pop()}" must be a string that is not empty`);
+  }
+}
+
+function eatenFoodRules(r: Report, food: any, path: string, customUnits: Map<string, string>, known: Set<string> | null): void {
+  if (!isObject(food)) {
+    schema(r, path, 'Food must be an object');
+    return;
+  }
+  fieldRules(r, food, path, 'food_id name amount nutrients custom estimated');
+  refRule(r, food.food_id, `${path}.food_id`);
+  if (known && typeof food.food_id === 'string' && !known.has(food.food_id)) rule(r, 'W018', path, food.food_id);
+  if (food.name !== undefined) nameRules(r, food.name, path, 'Food');
+  if (food.estimated !== undefined && typeof food.estimated !== 'boolean') {
+    schema(r, `${path}.estimated`, 'Food "estimated" must be true or false');
+  }
+
+  fieldRules(r, food.amount, `${path}.amount`, 'type value unit');
+  if (food.amount !== undefined && !isAmount(food.amount)) {
+    schema(r, `${path}.amount`, 'Food "amount" must be a fixed value above 0 in g or ml');
+  }
+  if (!isObject(food.nutrients)) {
+    schema(r, path, 'Food is missing required field "nutrients"');
+  } else {
+    const macros = nutrientRules(r, food.nutrients, `${path}.nutrients`);
+    if (isAmount(food.amount) && food.amount.unit === 'g' && macros > food.amount.value + MACRO_ROUNDING_GRAMS) {
+      rule(r, 'W019', `${path}.nutrients`, macros, food.amount.value);
+    }
+  }
+
+  if (food.custom !== undefined && !isObject(food.custom)) schema(r, `${path}.custom`, 'Food "custom" must be an object of target id to amount');
+  for (const [id, amount] of Object.entries<any>(isObject(food.custom) ? food.custom : {})) {
+    const customPath = `${path}.custom.${id}`;
+    if (isNutrient(id)) schema(r, customPath, `"${id}" is a nutrient name — put it in "nutrients"`);
+    fieldRules(r, amount, customPath, 'value unit');
+    if (!isObject(amount) || !isNumber(amount.value) || amount.value < 0 || typeof amount.unit !== 'string') {
+      schema(r, customPath, 'A custom amount must have a "value", 0 or above, and a "unit"');
+    } else if (customUnits.has(id) && customUnits.get(id) !== amount.unit) {
+      rule(r, 'E026', customPath, `Custom amount "${id}"`, amount.unit, 'its target', customUnits.get(id)!);
+    }
+  }
+}
+
+function nutritionExecutionRules(r: Report, doc: any, foodLibrary: FoodLibrary | null): void {
+  const known = foodLibrary ? new Set(foodLibrary.foods.map(food => food.id)) : null;
+
+  documentRules(r, doc, 'execution_id date plan_ref body_weight targets library entries x_extensions');
+  if (doc.execution_id === undefined) schema(r, '', 'nutrition_execution is missing required field "execution_id"');
+  refRule(r, doc.execution_id, 'execution_id');
+  if (!isDate(doc.date)) schema(r, 'date', '"date" must be the athlete\'s local day, as YYYY-MM-DD');
+  libraryRefRules(r, doc.library);
+
+  if (doc.plan_ref !== undefined && (!isObject(doc.plan_ref) || doc.plan_ref.plan_id === undefined)) {
+    schema(r, 'plan_ref', '"plan_ref" must be an object with a "plan_id"');
+  }
+  fieldRules(r, doc.plan_ref, 'plan_ref', 'plan_id day_type_id');
+  refRule(r, doc.plan_ref?.plan_id, 'plan_ref.plan_id');
+  refRule(r, doc.plan_ref?.day_type_id, 'plan_ref.day_type_id');
+
+  const weight = doc.body_weight;
+  fieldRules(r, weight, 'body_weight', 'type value unit');
+  if (weight !== undefined && !(isObject(weight) && weight.type === 'fixed' && isNumber(weight.value) && weight.value > 0 && weight.unit === 'kg')) {
+    schema(r, 'body_weight', '"body_weight" must be a fixed value above 0 in kg');
+  }
+
+  const targets = list(r, doc, 'targets', '');
+  targetRules(r, targets, 'targets', true);
+  const customUnits = new Map<string, string>(
+    targets.filter(t => typeof t?.goal?.unit === 'string' && !isNutrient(t.id)).map(t => [t.id, t.goal.unit]),
+  );
+
+  if (!Array.isArray(doc.entries)) schema(r, 'entries', 'nutrition_execution must have an "entries" array');
+  const ids = new Set<string>();
+  for (const [i, entry] of (Array.isArray(doc.entries) ? doc.entries : []).entries()) {
+    const path = `entries[${i}]`;
+    if (!isObject(entry)) {
+      schema(r, path, 'Entry must be an object');
+      continue;
+    }
+    fieldRules(r, entry, path, 'id name meal_type eaten_at meal_id recipe_id foods note media source');
+    idRules(r, entry.id, path, 'Entry', ids);
+    if (entry.name !== undefined) nameRules(r, entry.name, path, 'Entry');
+    if (entry.meal_type !== undefined && !MEAL_TYPES.has(entry.meal_type)) {
+      schema(r, `${path}.meal_type`, `Entry "meal_type" must be one of: ${[...MEAL_TYPES].join(', ')} — use "name" for any other meal`);
+    }
+    if (entry.eaten_at !== undefined && !(typeof entry.eaten_at === 'string' && isDate(DATE_TIME.exec(entry.eaten_at)?.[1]))) {
+      schema(r, `${path}.eaten_at`, 'Entry "eaten_at" must be a date and time with a UTC offset, as 2026-01-31T12:30:00+01:00');
+    }
+    refRule(r, entry.meal_id, `${path}.meal_id`);
+    refRule(r, entry.recipe_id, `${path}.recipe_id`);
+    if (typeof entry.meal_id === 'string' && doc.plan_ref?.day_type_id === undefined) rule(r, 'W017', `${path}.meal_id`, entry.meal_id);
+
+    if (['foods', 'note', 'media'].every(field => entry[field] === undefined)) {
+      schema(r, path, 'Entry must have "foods", a "note" or "media"');
+    }
+    if (Array.isArray(entry.foods) && entry.foods.length === 0) {
+      schema(r, `${path}.foods`, 'Entry "foods" must not be empty — leave it out when the foods are not known');
+    }
+    for (const [fi, food] of list(r, entry, 'foods', path).entries()) {
+      eatenFoodRules(r, food, `${path}.foods[${fi}]`, customUnits, known);
+    }
+    stringRule(r, entry.note, `${path}.note`);
+
+    for (const [mi, item] of list(r, entry, 'media', path).entries()) {
+      const mediaPath = `${path}.media[${mi}]`;
+      fieldRules(r, item, mediaPath, 'url type label');
+      if (typeof item?.url !== 'string') schema(r, mediaPath, 'Media item is missing required field "url"');
+      if (item?.type !== undefined && item.type !== 'photo' && item.type !== 'video') {
+        schema(r, `${mediaPath}.type`, 'Media "type" must be photo or video');
+      }
+      stringRule(r, item?.label, `${mediaPath}.label`);
+    }
+
+    fieldRules(r, entry.source, `${path}.source`, 'provider id');
+    if (entry.source !== undefined && (!isObject(entry.source) || typeof entry.source.provider !== 'string')) {
+      schema(r, `${path}.source`, 'Entry "source" must be an object with a "provider"');
+    } else {
+      stringRule(r, entry.source?.id, `${path}.source.id`);
+    }
+  }
+}
+
+// === Entry point ===
+
+const RULES: Record<string, (r: Report, doc: any, foodLibrary: FoodLibrary | null) => void> = {
+  food_library: foodLibraryRules,
+  recipe: recipeRules,
+  nutrition_plan: nutritionPlanRules,
+  nutrition_execution: nutritionExecutionRules,
+};
+
+export function isNutritionDocument(doc: any): boolean {
+  return typeof doc.type === 'string' && Object.hasOwn(RULES, doc.type);
+}
+
+export function nutritionRules(
+  doc: any,
+  errors: ValidationMessage[],
+  warnings: ValidationMessage[],
+  foodLibrary: FoodLibrary | null,
+): void {
+  RULES[doc.type]({ errors, warnings }, doc, foodLibrary);
 }
