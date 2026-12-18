@@ -85,6 +85,31 @@ describe('1.3 — the version and the three nutrition document types', () => {
   });
 });
 
+describe('optional fields — a value of the wrong type is an error, not an empty field', () => {
+  const day = (extra: any) => plan({ day_types: [{ id: 'rest', name: 'Rest', ...extra }] });
+
+  it.each([
+    ['foods[0].allergens', foodLibrary([food({ allergens: 'milk' })])],
+    ['foods[0].portions', foodLibrary([food({ portions: {} })])],
+    ['foods[0].tags', foodLibrary([food({ tags: 'grain' })])],
+    ['foods[0].tags[0]', foodLibrary([food({ tags: [1] })])],
+    ['foods[0].brand', foodLibrary([food({ brand: 1 })])],
+    ['foods[0].general_food_id', foodLibrary([food({ brand: 'Example', general_food_id: 1 })])],
+    ['library', recipe(undefined, { library: 'example-foods' })],
+    ['library.version', recipe(undefined, { library: { id: 'example-foods', version: 1 } })],
+    ['steps', recipe(undefined, { steps: 'Cook the rice' })],
+    ['tags', recipe(undefined, { tags: null })],
+    ['day_types', plan({ day_types: {} })],
+    ['day_types[0].targets', day({ targets: {} })],
+    ['day_types[0].meals', day({ meals: 'Lunch' })],
+    ['day_types[0].meals[0].options', day({ meals: [{ name: 'Lunch', share: 1, options: 'rice_bowl' }] })],
+    ['schedule', plan({ schedule: ['rest'] })],
+    ['note', plan({ note: 1 })],
+  ])('%s', (path, doc) => {
+    expect(validate(doc).errors.map(e => [e.code, e.path])).toEqual([['SCHEMA', path]]);
+  });
+});
+
 describe('E019 — nutrient names come from one list', () => {
   it('errors on an unknown nutrient key in a food', () => {
     const result = validate(foodLibrary([food({ nutrients: { sodium: 0.4 } })]));

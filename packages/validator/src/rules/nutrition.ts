@@ -49,6 +49,24 @@ function rule(r: Report, code: string, path: string, ...args: (string | number)[
   (level === 'error' ? r.errors : r.warnings).push({ code, level, path, message: formatMessage(code, ...args) });
 }
 
+/** The items of an optional list field. A value that is not a list is an error, never an empty list. */
+function list(r: Report, parent: Record<string, any>, field: string, path: string): any[] {
+  const value = parent[field];
+  if (Array.isArray(value)) return value;
+  if (value !== undefined) schema(r, join(path, field), `"${field}" must be an array`);
+  return [];
+}
+
+function stringRule(r: Report, value: unknown, path: string): void {
+  if (value !== undefined && typeof value !== 'string') schema(r, path, `"${path.split('.').pop()}" must be a string`);
+}
+
+function tagRules(r: Report, parent: Record<string, any>, path: string): void {
+  for (const [i, tag] of list(r, parent, 'tags', path).entries()) {
+    if (typeof tag !== 'string') schema(r, `${join(path, 'tags')}[${i}]`, 'Tag must be a string');
+  }
+}
+
 function nameRules(r: Report, value: unknown, path: string, what: string): void {
   if (value === undefined) schema(r, path, `${what} is missing required field "name"`);
   localizedTextRules(value, join(path, 'name'), 'name', false, r.errors, r.warnings);
@@ -113,7 +131,7 @@ export function foodLibraryRules(doc: any, errors: ValidationMessage[], warnings
       }
     }
 
-    for (const [pi, portion] of (Array.isArray(food.portions) ? food.portions : []).entries()) {
+    for (const [pi, portion] of list(r, food, 'portions', path).entries()) {
       const portionPath = `${path}.portions[${pi}]`;
       nameRules(r, portion?.name, portionPath, 'Portion');
       const units = ['grams', 'ml'].filter(unit => portion?.[unit] !== undefined);
@@ -124,12 +142,15 @@ export function foodLibraryRules(doc: any, errors: ValidationMessage[], warnings
       }
     }
 
-    for (const [ai, allergen] of (Array.isArray(food.allergens) ? food.allergens : []).entries()) {
+    for (const [ai, allergen] of list(r, food, 'allergens', path).entries()) {
       if (!ALLERGEN_IDS.has(allergen?.id) || !ALLERGEN_LEVELS.has(allergen?.level)) {
         rule(r, 'E024', `${path}.allergens[${ai}]`, String(allergen?.id), String(allergen?.level));
       }
     }
 
+    tagRules(r, food, path);
+    stringRule(r, food.brand, `${path}.brand`);
+    stringRule(r, food.general_food_id, `${path}.general_food_id`);
     for (const field of ['gtin', 'general_food_id']) {
       if (food[field] !== undefined && typeof food.brand !== 'string') {
         schema(r, `${path}.${field}`, `"${field}" is only for a branded food — add "brand"`);
@@ -164,8 +185,15 @@ export function recipeRules(
   if (!Number.isInteger(doc.servings) || doc.servings < 1) {
     schema(r, 'servings', 'Recipe "servings" must be a whole number, 1 or above');
   }
-  for (const [i, step] of (Array.isArray(doc.steps) ? doc.steps : []).entries()) {
+  for (const [i, step] of list(r, doc, 'steps', '').entries()) {
     localizedTextRules(step, `steps[${i}]`, 'steps', false, errors, warnings);
+  }
+  tagRules(r, doc, '');
+  if (isObject(doc.library)) {
+    stringRule(r, doc.library.id, 'library.id');
+    stringRule(r, doc.library.version, 'library.version');
+  } else if (doc.library !== undefined) {
+    schema(r, 'library', 'Recipe "library" must be an object with "id" and "version"');
   }
 
   if (!Array.isArray(doc.ingredients) || doc.ingredients.length === 0) {
@@ -219,8 +247,7 @@ export function recipeRules(
 
 // === nutrition_plan ===
 
-function targetRules(r: Report, targets: unknown, path: string): void {
-  if (!Array.isArray(targets)) return;
+function targetRules(r: Report, targets: any[], path: string): void {
   const ids = new Set<string>();
 
   for (const [i, target] of targets.entries()) {
@@ -289,11 +316,12 @@ export function nutritionPlanRules(doc: any, errors: ValidationMessage[], warnin
 
   const targets: any[] = Array.isArray(doc.targets) ? doc.targets : [];
   if (!Array.isArray(doc.targets)) schema(r, 'targets', 'nutrition_plan is missing required field "targets"');
-  targetRules(r, doc.targets, 'targets');
+  targetRules(r, targets, 'targets');
   caloriesRule(r, targets, 'targets');
+  stringRule(r, doc.note, 'note');
 
   const dayTypeIds = new Set<string>();
-  for (const [i, dayType] of (Array.isArray(doc.day_types) ? doc.day_types : []).entries()) {
+  for (const [i, dayType] of list(r, doc, 'day_types', '').entries()) {
     const path = `day_types[${i}]`;
     if (!isObject(dayType)) {
       schema(r, path, 'Day type must be an object');
@@ -302,13 +330,14 @@ export function nutritionPlanRules(doc: any, errors: ValidationMessage[], warnin
     idRules(r, dayType.id, path, 'Day type', dayTypeIds);
     nameRules(r, dayType.name, path, 'Day type');
 
-    targetRules(r, dayType.targets, `${path}.targets`);
-    if (Array.isArray(dayType.targets) && dayType.targets.length > 0) {
-      const own = new Set(dayType.targets.map((t: any) => t?.id));
-      caloriesRule(r, [...dayType.targets, ...targets.filter(t => !own.has(t?.id))], `${path}.targets`);
+    const dayTargets = list(r, dayType, 'targets', path);
+    targetRules(r, dayTargets, `${path}.targets`);
+    if (dayTargets.length > 0) {
+      const own = new Set(dayTargets.map(t => t?.id));
+      caloriesRule(r, [...dayTargets, ...targets.filter(t => !own.has(t?.id))], `${path}.targets`);
     }
 
-    const meals: any[] = Array.isArray(dayType.meals) ? dayType.meals : [];
+    const meals = list(r, dayType, 'meals', path);
     let shares = 0;
     for (const [mi, meal] of meals.entries()) {
       const mealPath = `${path}.meals[${mi}]`;
@@ -318,7 +347,7 @@ export function nutritionPlanRules(doc: any, errors: ValidationMessage[], warnin
       } else {
         shares += meal.share;
       }
-      for (const [oi, option] of (Array.isArray(meal?.options) ? meal.options : []).entries()) {
+      for (const [oi, option] of list(r, meal ?? {}, 'options', mealPath).entries()) {
         if (typeof option?.recipe_id !== 'string' || option.recipe_id === '') {
           schema(r, `${mealPath}.options[${oi}]`, 'Meal option is missing required field "recipe_id"');
         }
@@ -328,6 +357,9 @@ export function nutritionPlanRules(doc: any, errors: ValidationMessage[], warnin
     if (meals.length > 0 && total !== 1) rule(r, 'W015', `${path}.meals`, String(dayType.id), total);
   }
 
+  if (doc.schedule !== undefined && !isObject(doc.schedule)) {
+    schema(r, 'schedule', 'Plan "schedule" must be an object of weekday to day type id');
+  }
   for (const [day, dayTypeId] of Object.entries(isObject(doc.schedule) ? doc.schedule : {})) {
     if (!WEEKDAYS.has(day)) schema(r, `schedule.${day}`, `"${day}" is not a weekday — use mon, tue, wed, thu, fri, sat or sun`);
     else if (!dayTypeIds.has(dayTypeId as string)) rule(r, 'E020', `schedule.${day}`, day, String(dayTypeId));
