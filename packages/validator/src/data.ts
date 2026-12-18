@@ -57,8 +57,8 @@ export function isExtensionField(name: string): boolean {
 }
 
 // Supported spec versions — the validator knows how to handle these
-export const SUPPORTED_VERSIONS = new Set(['1.0', '1.1', '1.2', '1.3']);
-export const CURRENT_VERSION = '1.3';
+export const SUPPORTED_VERSIONS = new Set(['1.0', '1.1', '1.2', '1.3', '1.4']);
+export const CURRENT_VERSION = '1.4';
 
 // Check if a value looks like a valid ValueObject structure
 export function isValueObjectShape(val: unknown): boolean {
@@ -87,8 +87,8 @@ export const NUTRIENT_UNITS: Record<string, string> = {
 
 export const ENERGY_KCAL_PER_G: Record<string, number> = { protein: 4, carbs: 4, fat: 9 };
 
-/** E030: 100 g, plus the most that rounding three label values to whole grams can add. */
-export const MAX_MACRO_GRAMS = 101.5;
+/** E030, W019: the most that rounding three label values to whole grams can add. */
+export const MACRO_ROUNDING_GRAMS = 1.5;
 
 export const ALLERGEN_IDS = new Set([
   'gluten', 'crustaceans', 'eggs', 'fish', 'peanuts', 'soybeans', 'milk',
@@ -98,4 +98,6 @@ export const ALLERGEN_IDS = new Set([
 export const ALLERGEN_LEVELS = new Set(['contains', 'may_contain']);
 export const FOOD_STATES = new Set(['raw', 'cooked', 'dry', 'prepared']);
 export const FOOD_UNITS = new Set(['g', 'ml']);
+export const MEAL_TYPES = new Set(['breakfast', 'lunch', 'dinner', 'snack']);
+
 export const WEEKDAYS = new Set(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);

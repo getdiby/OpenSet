@@ -8,6 +8,7 @@ import type {
   FoodPortion,
   FoodSource,
   Recipe,
+  NutritionExecution,
   NutritionPlan,
   Workout,
   Program,
@@ -74,6 +75,19 @@ const result: ValidationResult = {
   warnings: [],
 };
 
+const day: NutritionExecution = {
+  openset_version: '1.4',
+  type: 'nutrition_execution',
+  execution_id: 'day-1',
+  date: '2026-12-14',
+  targets: [{ id: 'carbs', goal: { type: 'fixed', value: 240, unit: 'g' } }],
+  entries: [
+    { id: 'e1', meal_type: 'lunch', foods: [{ nutrients: { water: 250 }, custom: { creatine: { name: 'Creatine', value: 5, unit: 'g' } } }] },
+    { id: 'e2', media: [{ url: 'dinner.jpg' }] },
+  ],
+};
+
+void day;
 void workout;
 void program;
 void value;

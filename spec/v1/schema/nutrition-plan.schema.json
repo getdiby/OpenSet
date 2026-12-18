@@ -8,7 +8,7 @@
   "properties": {
     "openset_version": { "type": "string", "pattern": "^1\\.[0-9]+$", "description": "OpenSet spec version" },
     "type": { "type": "string", "const": "nutrition_plan" },
-    "id": { "$ref": "#/$defs/Id", "description": "Unique snake_case identifier within its pack" },
+    "id": { "$ref": "#/$defs/Id", "description": "Unique within the collection an app keeps the plan in" },
     "name": { "$ref": "#/$defs/LocalizedText" },
     "targets": {
       "type": "array",
@@ -59,7 +59,7 @@
         }
       ]
     },
-    "Id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$" },
+    "Id": { "type": "string", "minLength": 1 },
     "Target": {
       "type": "object",
       "required": ["id", "goal"],
@@ -152,6 +152,7 @@
       "type": "object",
       "required": ["name", "share"],
       "properties": {
+        "id": { "$ref": "#/$defs/Id", "description": "Unique within the day type. A nutrition execution points at the meal with it" },
         "name": { "$ref": "#/$defs/LocalizedText" },
         "share": {
           "type": "number",

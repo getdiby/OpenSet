@@ -35,7 +35,7 @@
     },
     "water": {
       "unit": "ml",
-      "description": "Water"
+      "description": "Water that is drunk: plain water, or the water in a drink. The moisture in other food is not counted"
     }
   },
   "energy_kcal_per_g": { "protein": 4, "carbs": 4, "fat": 9 },
@@ -58,5 +58,6 @@
   "allergen_levels": ["contains", "may_contain"],
   "food_states": ["raw", "cooked", "dry", "prepared"],
   "target_bases": ["body_weight"],
+  "meal_types": ["breakfast", "lunch", "dinner", "snack"],
   "weekdays": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 }

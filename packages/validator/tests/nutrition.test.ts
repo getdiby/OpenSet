@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import Ajv2020 from 'ajv/dist/2020.js';
+import addFormats from 'ajv-formats';
 import { validate } from '../src/index.js';
 import { isValidGtin } from '../src/rules/nutrition.js';
 
@@ -447,5 +448,216 @@ describe('examples — the three nutrition documents work together', () => {
     expect(withPortion({ name: '1 glass', grams: 258 }, ml)).toBe(false);
     expect(withPortion({ name: '1 cup', grams: 158, ml: 240 })).toBe(false);
     expect(withPortion({ name: '1 cup' })).toBe(false);
+  });
+});
+
+// === 1.4 ===
+
+function eaten(extra: any = {}) {
+  return { name: 'Rice', amount: grams(200), nutrients: { calories: 260, carbs: 56.4, protein: 5.4, fat: 0.6 }, ...extra };
+}
+
+function entry(extra: any = {}) {
+  return { id: 'e1', foods: [eaten()], ...extra };
+}
+
+function execution(entries: any[] = [entry()], extra: any = {}) {
+  return { openset_version: '1.4', type: 'nutrition_execution', execution_id: 'day-1', date: '2026-12-14', entries, ...extra };
+}
+
+const schemaCheck = (name: string) => {
+  const ajv = new Ajv2020({ allErrors: true });
+  addFormats(ajv);
+  return ajv.compile(read(`spec/v1/schema/${name}.schema.json`));
+};
+
+describe('1.4 — nutrition_execution', () => {
+  const check = schemaCheck('nutrition-execution');
+
+  /** The validator and the JSON Schema both reject it, and the validator names the code and the path. */
+  function expectRejected(doc: any, code: string, path: string) {
+    const found = validate(doc).errors.map(e => `${e.code} ${e.path}`);
+    expect(found).toContain(`${code} ${path}`);
+    expect(check(doc), 'schema').toBe(false);
+  }
+
+  function expectClean(doc: any) {
+    const result = validate(doc);
+    expect([...result.errors, ...result.warnings]).toEqual([]);
+    expect(check(doc), JSON.stringify(check.errors)).toBe(true);
+  }
+
+  it('accepts a day with no entries, a photo only, a note only, and an amount typed in', () => {
+    expectClean(execution([]));
+    expectClean(execution([{ id: 'e1', media: [{ url: 'meals/1.jpg' }] }]));
+    expectClean(execution([{ id: 'e1', note: 'Two burek, 200 g each' }]));
+    expectClean(execution([{ id: 'e1', foods: [{ nutrients: { water: 250 } }] }]));
+  });
+
+  it('accepts UUID ids and a custom target', () => {
+    const target = { id: 'custom-m4x-1a2b', name: 'Creatine', goal: { type: 'min', value: 5, unit: 'g' } };
+    const custom = { 'custom-m4x-1a2b': { value: 5, unit: 'g' } };
+    expectClean(execution([entry({ id: 'f3b1c2d4-0b63-4a0f-9d0e-3a1a6a1f2b3c', foods: [{ nutrients: {}, custom }] })], {
+      targets: [target],
+      plan_ref: { plan_id: '8a4e6c7e-0b63-4a0f-9d0e-3a1a6a1f2b3c' },
+    }));
+  });
+
+  it('needs an execution_id, a real local date and entries', () => {
+    expectRejected(execution([], { execution_id: undefined }), 'SCHEMA', '');
+    expectRejected(execution([], { execution_id: '' }), 'SCHEMA', 'execution_id');
+    for (const date of [undefined, '2026-02-30', '14.12.2026', '2026-12-14T00:00:00Z']) {
+      expectRejected(execution([], { date }), 'SCHEMA', 'date');
+    }
+    expectRejected(execution(undefined, { entries: undefined }), 'SCHEMA', 'entries');
+  });
+
+  it('needs a UTC offset on eaten_at', () => {
+    for (const eaten_at of ['2026-12-14T12:30:00Z', '2026-12-14T12:30:00.123+01:00', '2026-12-15T00:20:00-05:00']) {
+      expectClean(execution([entry({ eaten_at })]));
+    }
+    for (const eaten_at of ['2026-12-14T12:30:00', '2026-12-14', '2026-02-30T12:30:00Z', '12:30']) {
+      expectRejected(execution([entry({ eaten_at })]), 'SCHEMA', 'entries[0].eaten_at');
+    }
+  });
+
+  it('needs foods, a note or media in an entry, and no empty foods list', () => {
+    expectRejected(execution([{ id: 'e1', name: 'Lunch' }]), 'SCHEMA', 'entries[0]');
+    expectRejected(execution([{ id: 'e1', note: 'x', foods: [] }]), 'SCHEMA', 'entries[0].foods');
+  });
+
+  it('reports a duplicate entry id', () => {
+    expect(validate(execution([entry(), entry()])).errors).toMatchObject([{ path: 'entries[1].id' }]);
+  });
+
+  it('takes one of four meal types; any other meal uses a name', () => {
+    expectClean(execution([entry({ meal_type: 'snack' })]));
+    expectClean(execution([entry({ name: 'Pre-workout' })]));
+    expectRejected(execution([entry({ meal_type: 'snacks' })]), 'SCHEMA', 'entries[0].meal_type');
+  });
+
+  it('E019, SCHEMA: nutrients use the nutrient names, and custom amounts do not', () => {
+    expectRejected(execution([entry({ foods: [{ nutrients: { kcal: 100 } }] })]), 'E019', 'entries[0].foods[0].nutrients.kcal');
+    expectRejected(execution([entry({ foods: [{ nutrients: {}, custom: { protein: { value: 5, unit: 'g' } } }] })]), 'SCHEMA', 'entries[0].foods[0].custom.protein');
+  });
+
+  it('E023, SCHEMA: targets are resolved, never in g/kg', () => {
+    const perKg = { type: 'fixed', value: 4, unit: 'g/kg' };
+    expectRejected(execution([], { targets: [{ id: 'carbs', goal: perKg }] }), 'E023', 'targets[0].goal');
+    expectRejected(execution([], { targets: [{ id: 'bcaa', name: 'BCAA', goal: perKg }] }), 'SCHEMA', 'targets[0].goal');
+    expectRejected(execution([], { targets: [{ id: 'carbs', per: 'body_weight', goal: grams(240) }] }), 'SCHEMA', 'targets[0].per');
+    expectRejected(execution([], { targets: [{ id: 'caffeine', goal: { type: 'fixed', value: 400, unit: 'mg' } }] }), 'E021', 'targets[0]');
+  });
+
+  it('E026: a custom amount is in the unit of its target', () => {
+    const targets = [{ id: 'creatine', name: 'Creatine', goal: { type: 'fixed', value: 5, unit: 'g' } }];
+    const result = validate(execution([entry({ foods: [{ nutrients: {}, custom: { creatine: { value: 5000, unit: 'mg' } } }] })], { targets }));
+    expect(result.errors).toMatchObject([{ code: 'E026', path: 'entries[0].foods[0].custom.creatine' }]);
+  });
+
+  it('W020: a custom amount needs a name or a target', () => {
+    const doc = (amount: any, extra: any = {}) => execution([entry({ foods: [{ nutrients: {}, custom: { creatine: amount } }] })], extra);
+    const targets = [{ id: 'creatine', name: 'Creatine', goal: { type: 'fixed', value: 5, unit: 'g' } }];
+    expect(codes(validate(doc({ value: 5, unit: 'g' })).warnings)).toEqual(['W020']);
+    expectClean(doc({ name: 'Creatine', value: 5, unit: 'g' }));
+    expectClean(doc({ value: 5, unit: 'g' }, { targets }));
+  });
+
+  it('reports a duplicate target id', () => {
+    const target = { id: 'carbs', goal: grams(240) };
+    expect(validate(execution([], { targets: [target, target] })).errors).toMatchObject([{ path: 'targets[1].id' }]);
+  });
+
+  it('needs the id of a library', () => {
+    expectRejected(execution([], { library: {} }), 'SCHEMA', 'library');
+    expect(validate(recipe(undefined, { library: { version: '1.0.0' } })).valid).toBe(false);
+    expect(schemaCheck('recipe')(recipe(undefined, { library: { version: '1.0.0' } }))).toBe(false);
+  });
+
+  it('W017: a meal_id needs a day type to be found in', () => {
+    const doc = (plan_ref: any) => execution([entry({ meal_id: 'lunch' })], { plan_ref });
+    expect(codes(validate(doc({ plan_id: 'base' })).warnings)).toEqual(['W017']);
+    expect(validate(doc({ plan_id: 'base', day_type_id: 'rest' })).warnings).toEqual([]);
+  });
+
+  it('W018: a food that left the library is a warning, so an old day stays valid', () => {
+    const result = validate(execution([entry({ foods: [eaten({ food_id: 'gone' })] })]), { foodLibrary: foodLibrary() as any });
+    expect(result.valid).toBe(true);
+    expect(codes(result.warnings)).toEqual(['W018']);
+  });
+
+  it('W019: macros above the amount, the sign of values per 100 g', () => {
+    const of = (amount: any, carbs: number) => codes(validate(execution([entry({ foods: [{ amount, nutrients: { carbs } }] })])).warnings);
+    expect(of(grams(30), 75)).toEqual(['W019']);
+    expect(of(grams(30), 31.5)).toEqual([]);
+    expect(of(grams(30), 31.6)).toEqual(['W019']);
+    expect(of(grams(200), 203)).toEqual([]);
+    expect(of(grams(200), 203.1)).toEqual(['W019']);
+    expect(of({ type: 'fixed', value: 30, unit: 'ml' }, 40)).toEqual([]);
+  });
+
+  it('the example matches its schema, the library, the recipe and the plan', () => {
+    const [day, foods, recipeDoc, planDoc] = ['nutrition-execution', 'food-library', 'recipe', 'nutrition-plan'].map(f => read(`examples/${f}.json`));
+    expectClean(day);
+    expect(validate(day, { foodLibrary: foods }).warnings).toEqual([]);
+
+    const dayType = planDoc.day_types.find((d: any) => d.id === day.plan_ref.day_type_id);
+    expect(day.plan_ref.plan_id).toBe(planDoc.id);
+    expect(planDoc.schedule[['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][new Date(day.date).getUTCDay()]]).toBe(dayType.id);
+    for (const e of day.entries) {
+      if (e.meal_id) expect(dayType.meals.map((m: any) => m.id)).toContain(e.meal_id);
+      if (e.recipe_id) expect(e.recipe_id).toBe(recipeDoc.id);
+      for (const f of e.foods ?? []) {
+        const source = foods.foods.find((x: any) => x.id === f.food_id);
+        for (const [key, value] of Object.entries<number>(source?.nutrients ?? {})) {
+          expect(f.nutrients[key], `${f.food_id} ${key}`).toBeCloseTo((value * f.amount.value) / 100, 6);
+        }
+      }
+    }
+  });
+});
+
+describe('1.4 — tighter checks on every nutrition document', () => {
+  it('needs openset_version', () => {
+    for (const doc of [foodLibrary(), recipe(), plan(), execution()]) {
+      for (const openset_version of [undefined, 1.4, '1', '1.x']) {
+        expect(validate({ ...doc, openset_version }).errors).toMatchObject([{ path: 'openset_version' }]);
+      }
+    }
+  });
+
+  it('reports a field it does not know, at any depth', () => {
+    expect(validate(recipe([ingredient({ scale_with: 'carbs' })])).errors).toMatchObject([{ path: 'ingredients[0].scale_with' }]);
+    expect(validate(plan({ notes: 'x' })).errors).toMatchObject([{ path: 'notes' }]);
+  });
+
+  it('lets a document of a later minor version have fields it does not know', () => {
+    const doc = { ...plan({ targets: [{ id: 'carbs', goal: grams(240), later: 1 }] }), later: 1 };
+    expect(validate(doc).valid).toBe(false);
+    expect(validate({ ...doc, openset_version: '1.99' })).toMatchObject({ valid: true, warnings: [{ code: 'W010' }] });
+    expect(validate({ ...doc, openset_version: '1.99', targets: {} }).valid).toBe(false);
+  });
+
+  it('accepts extension fields where the schema does', () => {
+    for (const doc of [recipe(), plan(), execution()]) {
+      expect(validate({ ...doc, x_extensions: ['x_app'], x_app: { needs_check: true } }).errors).toEqual([]);
+    }
+    expect(validate({ ...foodLibrary(), x_app: 1 }).valid).toBe(false);
+  });
+
+  it('takes any id for a plan, a target, a day type and a recipe; a food id is snake_case', () => {
+    const id = '8a4e6c7e-0b63-4a0f-9d0e-3a1a6a1f2b3c';
+    const target = { id: 'custom-m4x-1a2b', name: 'Creatine', goal: { type: 'min', value: 5, unit: 'g' } };
+    const planDoc = plan({ id, targets: [target], day_types: [{ id, name: 'Rest' }], schedule: { mon: id } });
+    expect(validate(planDoc).errors).toEqual([]);
+    expect(schemaCheck('nutrition-plan')(planDoc)).toBe(true);
+    expect(validate(recipe(undefined, { id })).errors).toEqual([]);
+    expect(schemaCheck('recipe')(recipe(undefined, { id }))).toBe(true);
+    expect(validate(foodLibrary([food({ id })])).valid).toBe(false);
+  });
+
+  it('reports two meals with one id in a day type', () => {
+    const meals = [{ id: 'lunch', name: 'Lunch', share: 0.5 }, { id: 'lunch', name: 'Dinner', share: 0.5 }];
+    expect(validate(plan({ day_types: [{ id: 'rest', name: 'Rest', meals }] })).errors).toMatchObject([{ path: 'day_types[0].meals[1].id' }]);
   });
 });

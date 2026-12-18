@@ -51,6 +51,10 @@ export const MESSAGES: Record<string, MessageTemplate> = {
   W014: { level: 'warn', template: 'calories target of {0} kcal is more than 5% away from the {1} kcal its protein, carbs and fat targets add up to' },
   W015: { level: 'warn', template: 'Meal shares of day type "{0}" add up to {1}, not 1' },
   W016: { level: 'warn', template: 'general_food_id "{0}" is not a food in this library — the link resolves to nothing' },
+  W017: { level: 'warn', template: 'meal_id "{0}" names a planned meal, but plan_ref has no day_type_id to find it in' },
+  W018: { level: 'warn', template: 'food_id "{0}" not found in the provided food library' },
+  W019: { level: 'warn', template: 'protein, carbs and fat add up to {0} g in {1} g of food — nutrients are for the amount eaten, not per 100 g' },
+  W020: { level: 'warn', template: 'Custom amount "{0}" has no "name" and no target in this document — nothing says what it is' },
 };
 
 export function formatMessage(code: string, ...args: (string | number)[]): string {
