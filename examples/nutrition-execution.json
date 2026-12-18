@@ -1,0 +1,105 @@
+{
+  "openset_version": "1.4",
+  "type": "nutrition_execution",
+  "execution_id": "0b7c2f3e-5a1d-4c8e-9f60-2d4b6a8c0e12",
+  "date": "2026-12-14",
+  "plan_ref": { "plan_id": "endurance_base", "day_type_id": "rest" },
+  "body_weight": { "type": "fixed", "value": 60, "unit": "kg" },
+  "targets": [
+    { "id": "protein", "goal": { "type": "fixed", "value": 108, "unit": "g" } },
+    { "id": "carbs", "goal": { "type": "fixed", "value": 240, "unit": "g" } },
+    { "id": "sugars", "goal": { "type": "range", "min": 0, "max": 60, "unit": "g" } },
+    { "id": "creatine", "name": { "en": "Creatine", "hr": "Kreatin" }, "goal": { "type": "min", "value": 5, "unit": "g" } }
+  ],
+  "library": { "id": "example-foods", "version": "1.0.0" },
+  "entries": [
+    {
+      "id": "e1",
+      "meal_type": "breakfast",
+      "meal_id": "breakfast",
+      "eaten_at": "2026-12-14T07:15:00+01:00",
+      "foods": [
+        {
+          "food_id": "milk_whole",
+          "name": "Whole milk",
+          "amount": { "type": "fixed", "value": 250, "unit": "ml" },
+          "nutrients": {
+            "calories": 160, "fat": 9, "saturated_fat": 5.75, "carbs": 11.75,
+            "sugars": 11.75, "protein": 8.25, "salt": 0.25
+          }
+        },
+        {
+          "name": "Oats",
+          "amount": { "type": "fixed", "value": 60, "unit": "g" },
+          "nutrients": { "calories": 225, "protein": 8, "carbs": 35, "fat": 4 },
+          "estimated": true
+        }
+      ],
+      "note": "A bowl of oats with a glass of milk",
+      "media": [{ "url": "https://example.com/breakfast.jpg", "type": "photo", "label": "Breakfast" }],
+      "source": { "provider": "photo", "id": "estimate-118" }
+    },
+    {
+      "id": "e2",
+      "name": { "en": "Lunch", "hr": "Ručak" },
+      "meal_type": "lunch",
+      "meal_id": "lunch",
+      "recipe_id": "chicken_rice_bowl",
+      "eaten_at": "2026-12-14T12:40:00+01:00",
+      "foods": [
+        {
+          "food_id": "rice_white_cooked",
+          "name": { "en": "White rice, cooked", "hr": "Bijela riža, kuhana" },
+          "amount": { "type": "fixed", "value": 400, "unit": "g" },
+          "nutrients": {
+            "calories": 520, "fat": 1.2, "saturated_fat": 0.4, "carbs": 112.8,
+            "sugars": 0.4, "protein": 10.8, "salt": 0, "fiber": 1.6
+          }
+        },
+        {
+          "food_id": "chicken_breast_raw",
+          "name": "Chicken breast, raw",
+          "amount": { "type": "fixed", "value": 150, "unit": "g" },
+          "nutrients": {
+            "calories": 180, "fat": 3.9, "saturated_fat": 0.9, "carbs": 0,
+            "sugars": 0, "protein": 33.75, "salt": 0.15, "fiber": 0
+          }
+        },
+        {
+          "food_id": "olive_oil",
+          "name": "Olive oil",
+          "amount": { "type": "fixed", "value": 10, "unit": "g" },
+          "nutrients": {
+            "calories": 88.4, "fat": 10, "saturated_fat": 1.38, "carbs": 0,
+            "sugars": 0, "protein": 0, "salt": 0, "fiber": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "e3",
+      "eaten_at": "2026-12-14T15:00:00+01:00",
+      "foods": [{ "nutrients": { "water": 500 } }],
+      "source": { "provider": "manual" }
+    },
+    {
+      "id": "e4",
+      "foods": [
+        {
+          "name": "Creatine monohydrate",
+          "nutrients": {},
+          "custom": {
+            "creatine": { "value": 5, "unit": "g" },
+            "caffeine": { "name": "Caffeine", "value": 80, "unit": "mg" }
+          }
+        }
+      ]
+    },
+    {
+      "id": "e5",
+      "name": "Dinner at a restaurant",
+      "meal_type": "dinner",
+      "media": [{ "url": "https://example.com/dinner.jpg", "type": "photo" }]
+    }
+  ]
+}

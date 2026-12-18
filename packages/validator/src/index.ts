@@ -1,17 +1,23 @@
-import type { ValidationMessage, ValidationResult, ExerciseLibrary } from '@diby/openset-types';
+import type { ValidationMessage, ValidationResult, ExerciseLibrary, FoodLibrary } from '@diby/openset-types';
 import { setStructureRules } from './rules/set-structure.js';
 import { dimensionRules } from './rules/dimensions.js';
 import { restPrecedenceRules } from './rules/rest-precedence.js';
 import { exerciseLibraryRules } from './rules/exercise-library.js';
 import { workoutLibraryRules } from './rules/workout-library.js';
 import { exerciseLibraryDocumentRules } from './rules/exercise-library-document.js';
+import { isNutritionDocument, nutritionRules } from './rules/nutrition.js';
 import { versionRules } from './rules/version.js';
+import { workoutExecutionRules } from './rules/workout-execution.js';
 
 export type { ValidationMessage, ValidationResult };
+export { resizeRecipe } from './resize.js';
+export type { ResizeInput, ResizeResult } from './resize.js';
 
 export interface ValidateOptions {
   /** Optional exercise library to validate exercise_id membership against. */
   library?: ExerciseLibrary;
+  /** Optional food library to resolve the food_id values of a recipe or a nutrition execution against. */
+  foodLibrary?: FoodLibrary;
 }
 
 function buildExerciseIdSet(library: ExerciseLibrary): Set<string> {
@@ -46,6 +52,8 @@ export function validate(document: unknown, options?: ValidateOptions): Validati
     return { valid: false, errors, warnings };
   }
 
+  const newer = warnings.some(w => w.code === 'W010');
+
   // Build exercise ID set only when a library is provided.
   const exerciseIds = options?.library
     ? buildExerciseIdSet(options.library)
@@ -54,6 +62,16 @@ export function validate(document: unknown, options?: ValidateOptions): Validati
   // Exercise library documents describe exercises, not prescriptions — no blocks, no phases.
   if (doc.type === 'exercise_library') {
     exerciseLibraryDocumentRules(doc, errors, warnings);
+    return { valid: errors.length === 0, errors, warnings };
+  }
+
+  if (isNutritionDocument(doc)) {
+    nutritionRules({ errors, warnings, newer }, doc, options?.foodLibrary ?? null);
+    return { valid: errors.length === 0, errors, warnings };
+  }
+
+  if (doc.type === 'workout_execution') {
+    workoutExecutionRules({ errors, warnings, newer }, doc, exerciseIds);
     return { valid: errors.length === 0, errors, warnings };
   }
 

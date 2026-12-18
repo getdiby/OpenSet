@@ -1,128 +1,67 @@
-import {useState, useEffect, type ReactNode} from 'react';
-import clsx from 'clsx';
+import Link from '@docusaurus/Link';
 import Heading from '@theme/Heading';
-import {PiPlugs, PiPlugsConnected} from 'react-icons/pi';
-import {TbShirtSport} from 'react-icons/tb';
-import {
-  MdSportsGymnastics,
-  MdSportsKabaddi,
-  MdSportsHockey,
-  MdOutlineSportsTennis,
-  MdOutlineSportsFootball,
-  MdOutlineSportsBasketball,
-} from 'react-icons/md';
-import {VscJson} from 'react-icons/vsc';
-import type {IconType} from 'react-icons';
+import {LuArrowRight, LuPlus} from 'react-icons/lu';
+import {references} from '@site/references';
 import styles from './styles.module.css';
 
-const ROTATE_INTERVAL_MS = 2500;
-
-const SPORT_ICONS: IconType[] = [
-  TbShirtSport,
-  MdSportsGymnastics,
-  MdSportsKabaddi,
-  MdOutlineSportsTennis,
-  MdOutlineSportsFootball,
-  MdOutlineSportsBasketball,
-  MdSportsHockey,
-];
-
-function SportAgnosticIcon(): ReactNode {
-  const [index, setIndex] = useState(0);
-  useEffect(() => {
-    const id = setInterval(
-      () => setIndex((i) => (i + 1) % SPORT_ICONS.length),
-      ROTATE_INTERVAL_MS,
-    );
-    return () => clearInterval(id);
-  }, []);
-  const Icon = SPORT_ICONS[index];
-  return (
-    <span className={styles.featureIconSvg}>
-      <Icon size={40} aria-hidden />
-    </span>
-  );
-}
-
-function ExtensibleIcon(): ReactNode {
-  const [connected, setConnected] = useState(false);
-  useEffect(() => {
-    const id = setInterval(() => setConnected((c) => !c), ROTATE_INTERVAL_MS);
-    return () => clearInterval(id);
-  }, []);
-  const Icon = connected ? PiPlugsConnected : PiPlugs;
-  return (
-    <span className={styles.featureIconSvg}>
-      <Icon size={40} aria-hidden />
-    </span>
-  );
-}
-
-type FeatureItem = {
-  title: string;
-  icon: ReactNode;
-  description: ReactNode;
-};
-
-const FeatureList: FeatureItem[] = [
+const questions = [
   {
-    title: 'Sport-Agnostic',
-    icon: <SportAgnosticIcon />,
-    description: (
+    question: 'Can I use the same format for different sports?',
+    answer: (
       <>
-        Works for strength training, endurance, conditioning, and hybrid
-        programs. 10 execution modes and 21 composable dimensions cover any
-        training methodology.
+        Yes. A strength set can specify reps and load, while a running interval
+        can specify distance and pace. Combine <Link to="/docs/spec/set-dimensions">set dimensions</Link>{' '}
+        with <Link to="/docs/spec/execution-modes">execution modes</Link> to describe how exercises fit together.
       </>
     ),
   },
   {
-    title: 'Machine-Readable',
-    icon: (
-      <span className={styles.featureIconSvg}>
-        <VscJson size={40} aria-hidden />
-      </span>
-    ),
-    description: (
+    question: 'How do I check that a file is valid?',
+    answer: (
       <>
-        Valid JSON with a formal JSON Schema (2020-12). Includes a TypeScript
-        types package and a CLI validator with 22 built-in rules.
+        Use the <Link to="/docs/tools/validator">validator</Link> from the command line
+        or in your application. It checks document structure and rules such as
+        whether a set includes every dimension it declares. You can also use
+        the <a href={references.schemas.href}>JSON schemas</a> directly.
       </>
     ),
   },
   {
-    title: 'Extensible',
-    icon: <ExtensibleIcon />,
-    description: (
+    question: 'Can my app add its own fields?',
+    answer: (
       <>
-        Namespaced extension mechanism for custom dimensions
-        and fields. Add app-specific data without breaking compatibility.
+        Yes. Use <Link to="/docs/spec/extensions">namespaced extensions</Link> for
+        custom fields and dimensions. For example, a coaching app can attach
+        a training cue to a set with <code>x_cue</code>.
+      </>
+    ),
+  },
+  {
+    question: 'Where can I find the nutrition specification?',
+    answer: (
+      <>
+        The <a href={references.nutrition.href}>nutrition module</a>{' '}
+        describes foods, recipes, and nutrition plans. It shares the same validator and
+        TypeScript package as the training module.
       </>
     ),
   },
 ];
 
-function Feature({title, icon, description}: FeatureItem) {
+export default function HomepageFeatures() {
   return (
-    <div className={clsx('col col--4')}>
-      <div className={styles.featureCard}>
-        <div className={styles.featureIcon}>{icon}</div>
-        <Heading as="h3" className={styles.featureTitle}>{title}</Heading>
-        <p className={styles.featureDescription}>{description}</p>
+    <section className={styles.questions} aria-labelledby="questions">
+      <div>
+        <Heading as="h2" id="questions">Using OpenSet</Heading>
+        <Link to="/docs/faq">View all FAQs <LuArrowRight aria-hidden /></Link>
       </div>
-    </div>
-  );
-}
-
-export default function HomepageFeatures(): ReactNode {
-  return (
-    <section className={styles.features}>
-      <div className="container">
-        <div className="row">
-          {FeatureList.map((props, idx) => (
-            <Feature key={idx} {...props} />
-          ))}
-        </div>
+      <div>
+        {questions.map(({question, answer}) => (
+          <details key={question}>
+            <summary>{question} <LuPlus aria-hidden /></summary>
+            <p>{answer}</p>
+          </details>
+        ))}
       </div>
     </section>
   );

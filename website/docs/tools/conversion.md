@@ -1,6 +1,6 @@
 ---
 title: Conversion Tool
-description: LLM prompt to convert free-text workout descriptions into valid OpenSet JSON. Self-contained conversion tool and online version.
+description: Convert workout descriptions to OpenSet JSON with an LLM prompt or import workouts and programs into Diby.
 keywords: [OpenSet, conversion, LLM, free text, workout description]
 ---
 
@@ -72,7 +72,7 @@ Bench press 5x5 at 100kg, then 3 sets of 10-12 dumbbell rows at RPE 8
 
 ## Convert with Diby
 
-[Diby](https://diby.io/openset) imports the material coaches already have (PDFs, spreadsheets, photos, Word documents and pasted text) and turns the workouts and programs in it into OpenSet documents in the coach's library.
+In [Diby](https://diby.io/openset), you can upload PDFs, spreadsheets, photos, or Word documents, or paste text. Diby saves the workouts and programs it finds as OpenSet documents in your library.
 
 ## Customization
 

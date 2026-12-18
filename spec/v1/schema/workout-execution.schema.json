@@ -53,12 +53,12 @@
         "mapping_summary": { "type": "string", "description": "Optional summary of what was mapped (e.g. Session→envelope, 3 Laps→set_executions)" }
       },
       "additionalProperties": true
+    },
+    "x_extensions": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Declared extension namespaces used in this document"
     }
-  },
-  "x_extensions": {
-    "type": "array",
-    "items": { "type": "string" },
-    "description": "Declared extension namespaces used in this document"
   },
   "patternProperties": {
     "^x_": {},

@@ -7,6 +7,64 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-18
+
+### Added
+
+- **`nutrition_execution`** (`nutrition-execution.schema.json`): what an athlete ate and drank on one day. It is to `nutrition_plan` what `workout_execution` is to a workout. Each entry holds the foods eaten with the nutrients for that amount, a note, or a photo. The targets of the day are copied in, with every g/kg goal resolved to grams.
+- `id` on a planned meal, optional, so that an entry can point at it.
+- `meal_types` in `nutrition.json`: `breakfast`, `lunch`, `dinner`, `snack`.
+- Validation path for the new type. Warnings `W017` (`meal_id` without a day type), `W018` (a food eaten that is not in the provided library), `W019` (macros above the amount eaten, the sign of values per 100 g), `W020` (a custom amount that nothing names). `E019`, `E021`, `E023` and `E026` cover it too.
+- `@diby/openset-types` exports `NutritionExecution`, `NutritionEntry`, `EatenFood`, `CustomAmount`, `ResolvedTarget`, `MealType`, `NutritionEntrySource` and `Nutrients`.
+- `examples/nutrition-execution.json`, one day on the example plan, and `examples/workout-execution.json`, one session of a library workout.
+
+### Changed
+
+- The `id` of a recipe, a plan, a target and a day type is any string that is not empty. 1.3 asked for snake_case, which a UUID is not. A food `id` stays snake_case.
+- In a nutrition document the validator now reports a missing or malformed `openset_version`, and a field it does not know. The JSON Schemas already rejected both. It does not report unknown fields in a document newer than itself, so a later minor version can add fields.
+- The `library` of a recipe needs an `id`.
+- `water` is defined: water that is drunk. The moisture in other food is not counted.
+
+### Fixed
+
+- `validate()` had no path for `workout_execution`: every such document was reported as a workout missing its `blocks`. It is now checked against what `workout-execution.schema.json` asks for, and `validate(document, { library })` warns about an unknown `exercise_id` (`W003`).
+- `workout-execution.schema.json` had `x_extensions` outside `properties`, so a strict JSON Schema validator could not load it. It is now an array of strings, as in the other schemas.
+
+### Unchanged
+
+- Every rule for workouts, programs and libraries, and their schemas.
+
+### Published packages
+
+- `@diby/openset-types@1.4.0`
+- `@diby/openset-validator@1.4.0`
+- `@diby/openset-codegen@1.4.0` (version alignment; no codegen change)
+
+## [1.3.0] - 2026-12-18
+
+### Added
+
+- **The nutrition module.** OpenSet is now one shared core with a training module and a nutrition module. Three new document types, each with its own schema: `food_library` (`food-library.schema.json`), `recipe` (`recipe.schema.json`) and `nutrition_plan` (`nutrition-plan.schema.json`). A plan with targets only is valid; day types, meals and recipes are optional depth. A food's portion is in `grams` or in `ml`, the unit of the food, and its `source` says where its values come from.
+- **Nutrition vocabulary** in `spec/v1/schema/nutrition.json`: nine nutrient names with a unit and a one-line meaning (`calories`, `protein`, `carbs`, `fat`, `saturated_fat`, `sugars`, `salt`, `fiber`, `water`), the 14 EU allergen groups with the levels `contains` and `may_contain`, and four food states.
+- **Units** `g`, `ml` and `g/kg` in `value-types.json`.
+- **The recipe resize method**, normative text in `spec/v1/README.md`: an ingredient marked with `scales_with` changes size to meet a meal target, inside its `limits`, rounded to its `step`. `spec/v1/test-vectors/recipe-resize.json` holds 16 cases with expected amounts, and `@diby/openset-validator` exports `resizeRecipe`, the reference implementation they run against.
+- **Validation paths for the three types.** `validate(recipe, { foodLibrary })` also checks a recipe against its foods. Error rules `E019`–`E030`: nutrient names, schedule day types, custom target names, g/kg and `per`, target units, allergens, `gtin` check digit, ingredient units, unknown `food_id`, a marked ingredient with nothing to scale, a portion in the wrong unit, macros above 100 g in 100 g of food. Warnings `W013` (in-store `gtin` prefix), `W014` (`calories` target more than 5% from its macros), `W015` (meal shares do not add up to 1), `W016` (`general_food_id` leaves the library).
+- `@diby/openset-types` exports `FoodLibrary`, `Food`, `Recipe`, `Ingredient`, `NutritionPlan`, `NutritionTarget`, `DayType`, `Meal`, `NutrientName`, `AllergenId` and the smaller types they use.
+- `examples/food-library.json`, `examples/recipe.json` and `examples/nutrition-plan.json`, which work together.
+
+### Changed
+
+- The README title is "OpenSet: an open standard for training and nutrition data".
+- The validator knows version 1.3.
+
+### Unchanged
+
+- Every training schema, example and rule. A 1.0, 1.1 or 1.2 document validates as before.
+
+### Published packages
+
+None. 1.3.0 was not published to npm. Its content is in the 1.4.0 packages.
+
 ## [1.2.0] - 2026-09-12
 
 ### Added
