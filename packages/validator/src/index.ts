@@ -7,6 +7,7 @@ import { workoutLibraryRules } from './rules/workout-library.js';
 import { exerciseLibraryDocumentRules } from './rules/exercise-library-document.js';
 import { isNutritionDocument, nutritionRules } from './rules/nutrition.js';
 import { versionRules } from './rules/version.js';
+import { workoutExecutionRules } from './rules/workout-execution.js';
 
 export type { ValidationMessage, ValidationResult };
 export { resizeRecipe } from './resize.js';
@@ -51,6 +52,8 @@ export function validate(document: unknown, options?: ValidateOptions): Validati
     return { valid: false, errors, warnings };
   }
 
+  const newer = warnings.some(w => w.code === 'W010');
+
   // Build exercise ID set only when a library is provided.
   const exerciseIds = options?.library
     ? buildExerciseIdSet(options.library)
@@ -63,7 +66,12 @@ export function validate(document: unknown, options?: ValidateOptions): Validati
   }
 
   if (isNutritionDocument(doc)) {
-    nutritionRules(doc, errors, warnings, options?.foodLibrary ?? null);
+    nutritionRules({ errors, warnings, newer }, doc, options?.foodLibrary ?? null);
+    return { valid: errors.length === 0, errors, warnings };
+  }
+
+  if (doc.type === 'workout_execution') {
+    workoutExecutionRules({ errors, warnings, newer }, doc, exerciseIds);
     return { valid: errors.length === 0, errors, warnings };
   }
 

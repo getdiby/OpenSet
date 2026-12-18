@@ -390,6 +390,7 @@ export interface WorkoutExecution {
   exercise_feedback?: ExerciseFeedback[];
   /** Where this execution came from (e.g. FIT import, manual). For deduplication and audit. */
   source?: WorkoutExecutionSource;
+  x_extensions?: string[];
 }
 
 // === Exercise Library Types ===

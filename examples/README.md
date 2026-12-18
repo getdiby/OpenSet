@@ -23,6 +23,7 @@ This directory contains example OpenSet documents demonstrating different use ca
 | File | Description | Key Features |
 |------|-------------|--------------|
 | `workout-library.json` | Reusable workout collection | workout_library type, tags, levels, library reference |
+| `workout-execution.json` | One session of a library workout | workout_execution type, a completed, a partial and a skipped set, RPE, rest, feedback, media, source |
 
 ## Exercise Library Example
 

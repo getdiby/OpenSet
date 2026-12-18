@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `meal_types` in `nutrition.json`: `breakfast`, `lunch`, `dinner`, `snack`.
 - Validation path for the new type. Warnings `W017` (`meal_id` without a day type), `W018` (a food eaten that is not in the provided library), `W019` (macros above the amount eaten, the sign of values per 100 g), `W020` (a custom amount that nothing names). `E019`, `E021`, `E023` and `E026` cover it too.
 - `@diby/openset-types` exports `NutritionExecution`, `NutritionEntry`, `EatenFood`, `CustomAmount`, `ResolvedTarget`, `MealType`, `NutritionEntrySource` and `Nutrients`.
-- `examples/nutrition-execution.json`, one day on the example plan.
+- `examples/nutrition-execution.json`, one day on the example plan, and `examples/workout-execution.json`, one session of a library workout.
 
 ### Changed
 
@@ -25,9 +25,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The `library` of a recipe needs an `id`.
 - `water` is defined: water that is drunk. The moisture in other food is not counted.
 
+### Fixed
+
+- `validate()` had no path for `workout_execution`: every such document was reported as a workout missing its `blocks`. It is now checked against what `workout-execution.schema.json` asks for, and `validate(document, { library })` warns about an unknown `exercise_id` (`W003`).
+- `workout-execution.schema.json` had `x_extensions` outside `properties`, so a strict JSON Schema validator could not load it. It is now an array of strings, as in the other schemas.
+
 ### Unchanged
 
-- Every training schema, example and rule.
+- Every rule for workouts, programs and libraries, and their schemas.
 
 ### Published packages
 

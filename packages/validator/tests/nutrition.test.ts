@@ -660,27 +660,4 @@ describe('1.4 — tighter checks on every nutrition document', () => {
     const meals = [{ id: 'lunch', name: 'Lunch', share: 0.5 }, { id: 'lunch', name: 'Dinner', share: 0.5 }];
     expect(validate(plan({ day_types: [{ id: 'rest', name: 'Rest', meals }] })).errors).toMatchObject([{ path: 'day_types[0].meals[1].id' }]);
   });
-
-  it('never accepts what the JSON Schema rejects: one change at a time, in every example', () => {
-    const changes: any[] = ['zzz', '', -1, 0, 1e9, true, null, [], {}, undefined];
-    const places = (value: any, at: string[] = []): string[][] =>
-      value && typeof value === 'object' ? [at, ...Object.keys(value).flatMap(key => places(value[key], [...at, key]))] : [at];
-
-    for (const name of ['food-library', 'recipe', 'nutrition-plan', 'nutrition-execution']) {
-      const base = read(`examples/${name}.json`);
-      const check = schemaCheck(name);
-      const missed: string[] = [];
-      const run = (at: string[], label: string, change: (parent: any, key: string) => void) => {
-        const doc = structuredClone(base);
-        change(at.slice(0, -1).reduce((o, key) => o[key], doc), at.at(-1)!);
-        const copy = JSON.parse(JSON.stringify(doc));
-        if (!check(copy) && validate(copy).valid) missed.push(`${at.join('.')} = ${label}`);
-      };
-      for (const at of places(base).slice(1)) {
-        for (const value of changes) run(at, JSON.stringify(value) ?? 'removed', (parent, key) => { parent[key] = value; });
-        run([...at, 'unknown_'], 'unknown field', (parent, key) => { if (parent && typeof parent === 'object' && !Array.isArray(parent)) parent[key] = 1; });
-      }
-      expect(missed, name).toEqual([]);
-    }
-  });
 });

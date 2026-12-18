@@ -1,18 +1,18 @@
-import type { Food, FoodLibrary, ValidationMessage } from '@diby/openset-types';
+import type { Food, FoodLibrary } from '@diby/openset-types';
 import {
   ALLERGEN_IDS,
   ALLERGEN_LEVELS,
   ENERGY_KCAL_PER_G,
   FOOD_STATES,
   FOOD_UNITS,
-  isExtensionField,
   MACRO_ROUNDING_GRAMS,
   MEAL_TYPES,
   NUTRIENT_UNITS,
   WEEKDAYS,
 } from '../data.js';
-import { formatMessage, MESSAGES } from '../messages.js';
 import { localizedTextRules } from './exercise-library-document.js';
+import { documentRules, fieldRules, isDate, isDateTime, isNumber, isObject, join, list, mediaRules, rule, schema, stringRule } from './shared.js';
+import type { Report } from './shared.js';
 
 /**
  * Validates the nutrition documents: `food_library`, `recipe`, `nutrition_plan` (1.3) and `nutrition_execution` (1.4).
@@ -22,69 +22,8 @@ import { localizedTextRules } from './exercise-library-document.js';
 
 const ID_PATTERN = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
 
-interface Report {
-  errors: ValidationMessage[];
-  warnings: ValidationMessage[];
-  /** A minor version after ours can have fields this validator does not know. W010 reports it. */
-  newer: boolean;
-}
-
-function isObject(value: unknown): value is Record<string, any> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
-}
-
 function isNutrient(value: unknown): value is string {
   return typeof value === 'string' && Object.hasOwn(NUTRIENT_UNITS, value);
-}
-
-function join(path: string, field: string): string {
-  return path ? `${path}.${field}` : field;
-}
-
-function schema(r: Report, path: string, message: string): void {
-  r.errors.push({ code: 'SCHEMA', level: 'error', path, message });
-}
-
-function rule(r: Report, code: string, path: string, ...args: (string | number)[]): void {
-  const level = MESSAGES[code].level;
-  (level === 'error' ? r.errors : r.warnings).push({ code, level, path, message: formatMessage(code, ...args) });
-}
-
-/** A misspelt field name is an error here: nothing else would report it. */
-function fieldRules(r: Report, value: unknown, path: string, allowed: string): void {
-  if (r.newer || !isObject(value)) return;
-  const known = allowed.split(' ');
-  for (const key of Object.keys(value)) {
-    if (!known.includes(key)) schema(r, join(path, key), `Unknown field "${key}" — use one of: ${known.join(', ')}`);
-  }
-}
-
-function documentRules(r: Report, doc: Record<string, any>, allowed: string): void {
-  if (typeof doc.openset_version !== 'string' || !/^1\.[0-9]+$/.test(doc.openset_version)) {
-    schema(r, 'openset_version', 'Document needs an "openset_version" such as "1.4"');
-  }
-  const extensible = allowed.endsWith(' x_extensions');
-  const own = Object.fromEntries(Object.entries(doc).filter(([key]) => !(extensible && isExtensionField(key))));
-  fieldRules(r, own, '', `openset_version type ${allowed}`);
-  if (extensible && doc.x_extensions !== undefined && !(Array.isArray(doc.x_extensions) && doc.x_extensions.every((x: unknown) => typeof x === 'string'))) {
-    schema(r, 'x_extensions', '"x_extensions" must be an array of strings');
-  }
-}
-
-/** The items of an optional list field. A value that is not a list is an error, never an empty list. */
-function list(r: Report, parent: Record<string, any>, field: string, path: string): any[] {
-  const value = parent[field];
-  if (Array.isArray(value)) return value;
-  if (value !== undefined) schema(r, join(path, field), `"${field}" must be an array`);
-  return [];
-}
-
-function stringRule(r: Report, value: unknown, path: string): void {
-  if (value !== undefined && typeof value !== 'string') schema(r, path, `"${path.split('.').pop()}" must be a string`);
 }
 
 function tagRules(r: Report, parent: Record<string, any>, path: string): void {
@@ -432,15 +371,6 @@ function nutritionPlanRules(r: Report, doc: any): void {
 
 // === nutrition_execution ===
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const DATE_TIME = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d+)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$/i;
-
-function isDate(value: unknown): value is string {
-  if (typeof value !== 'string' || !DATE.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
-}
-
 /** An optional reference to something else: a string that is not empty. */
 function refRule(r: Report, value: unknown, path: string): void {
   if (value !== undefined && (typeof value !== 'string' || value === '')) {
@@ -533,7 +463,7 @@ function nutritionExecutionRules(r: Report, doc: any, foodLibrary: FoodLibrary |
     if (entry.meal_type !== undefined && !MEAL_TYPES.has(entry.meal_type)) {
       schema(r, `${path}.meal_type`, `Entry "meal_type" must be one of: ${[...MEAL_TYPES].join(', ')} — use "name" for any other meal`);
     }
-    if (entry.eaten_at !== undefined && !(typeof entry.eaten_at === 'string' && isDate(DATE_TIME.exec(entry.eaten_at)?.[1]))) {
+    if (entry.eaten_at !== undefined && !isDateTime(entry.eaten_at)) {
       schema(r, `${path}.eaten_at`, 'Entry "eaten_at" must be a date and time with a UTC offset, as 2026-01-31T12:30:00+01:00');
     }
     refRule(r, entry.meal_id, `${path}.meal_id`);
@@ -551,16 +481,7 @@ function nutritionExecutionRules(r: Report, doc: any, foodLibrary: FoodLibrary |
     }
     stringRule(r, entry.note, `${path}.note`);
 
-    for (const [mi, item] of list(r, entry, 'media', path).entries()) {
-      const mediaPath = `${path}.media[${mi}]`;
-      fieldRules(r, item, mediaPath, 'url type label');
-      if (typeof item?.url !== 'string') schema(r, mediaPath, 'Media item is missing required field "url"');
-      if (item?.type !== undefined && item.type !== 'photo' && item.type !== 'video') {
-        schema(r, `${mediaPath}.type`, 'Media "type" must be photo or video');
-      }
-      stringRule(r, item?.label, `${mediaPath}.label`);
-    }
-
+    mediaRules(r, entry, path);
     fieldRules(r, entry.source, `${path}.source`, 'provider id');
     if (entry.source !== undefined && (!isObject(entry.source) || typeof entry.source.provider !== 'string')) {
       schema(r, `${path}.source`, 'Entry "source" must be an object with a "provider"');
@@ -583,12 +504,6 @@ export function isNutritionDocument(doc: any): boolean {
   return typeof doc.type === 'string' && Object.hasOwn(RULES, doc.type);
 }
 
-export function nutritionRules(
-  doc: any,
-  errors: ValidationMessage[],
-  warnings: ValidationMessage[],
-  foodLibrary: FoodLibrary | null,
-): void {
-  const newer = warnings.some(w => w.code === 'W010');
-  RULES[doc.type]({ errors, warnings, newer }, doc, foodLibrary);
+export function nutritionRules(r: Report, doc: any, foodLibrary: FoodLibrary | null): void {
+  RULES[doc.type](r, doc, foodLibrary);
 }

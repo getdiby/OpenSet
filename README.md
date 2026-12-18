@@ -116,7 +116,7 @@ openset/
 
 **Data Hierarchy:** `Program > Phase > Workout > Block > Series > Exercise > Set`
 
-**Document types:** `workout`, `program`, `workout_library` (training); `food_library`, `recipe`, `nutrition_plan`, `nutrition_execution` (nutrition)
+**Document types:** `workout`, `program`, `exercise_library`, `workout_library`, `workout_execution` (training); `food_library`, `recipe`, `nutrition_plan`, `nutrition_execution` (nutrition)
 
 **Workout** is the minimum valid standalone document.
 

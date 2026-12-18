@@ -1,0 +1,57 @@
+{
+  "openset_version": "1.0",
+  "type": "workout_execution",
+  "execution_id": "a1b2c3d4-e5f6-4789-abcd-ef1234567890",
+  "workout_ref": { "workout_id": "upper_body_push", "date": "2026-12-14" },
+  "started_at": "2026-12-14T17:00:00Z",
+  "completed_at": "2026-12-14T17:24:00Z",
+  "set_executions": [
+    {
+      "set_ref": { "block": 0, "series": 0, "exercise": 0, "set": 0 },
+      "status": "completed",
+      "started_at": "2026-12-14T17:05:00Z",
+      "completed_at": "2026-12-14T17:05:40Z",
+      "dimensions": {
+        "reps": { "value": 5, "completion": "met" },
+        "load": { "value": 100, "unit": "kg", "completion": "met" }
+      },
+      "rpe": 7,
+      "rest_actual": 180,
+      "exercise_id": "bench_press",
+      "feedback": "Felt easy",
+      "media": [{ "url": "https://example.com/bench-set-1.mp4", "type": "video", "label": "Form check" }]
+    },
+    {
+      "set_ref": { "block": 0, "series": 0, "exercise": 0, "set": 1 },
+      "status": "partial",
+      "started_at": "2026-12-14T17:08:40Z",
+      "completed_at": "2026-12-14T17:09:20Z",
+      "dimensions": {
+        "reps": { "value": 4, "completion": "missed" },
+        "load": { "value": 100, "unit": "kg", "completion": "met" }
+      },
+      "exercise_id": "bench_press"
+    },
+    {
+      "set_ref": { "block": 0, "series": 0, "exercise": 1, "set": 0 },
+      "status": "skipped",
+      "started_at": "2026-12-14T17:24:00Z",
+      "completed_at": "2026-12-14T17:24:00Z",
+      "dimensions": {},
+      "exercise_id": "overhead_press"
+    }
+  ],
+  "summary": { "sets_completed": 1, "sets_skipped": 1, "total_volume_kg": 900 },
+  "feedback": "Short on time today",
+  "media": [{ "url": "https://example.com/session.jpg", "type": "photo" }],
+  "exercise_feedback": [
+    { "exercise_ref": { "block": 0, "series": 0, "exercise": 0 }, "feedback": "The last reps were slow" }
+  ],
+  "source": {
+    "provider": "manual",
+    "activity_id": "session-42",
+    "imported_at": "2026-12-14T17:25:00Z",
+    "device": "Phone",
+    "mapping_summary": "Logged in the app"
+  }
+}
